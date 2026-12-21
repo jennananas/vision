@@ -1,0 +1,94 @@
+# Petal — Vision Board
+
+Starter React + TypeScript pour construire un vision board annuel, avec une interface pastel inspirée de la palette fournie.
+
+## Démarrer
+
+Prérequis : Node.js 20.19+ ou 22.12+ recommandé.
+
+```bash
+npm install
+npm run dev
+```
+
+Puis ouvrir l'URL affichée par Vite (généralement http://localhost:5173).
+
+## Commandes
+
+```bash
+npm run dev       # serveur de développement
+npm run build     # vérification TypeScript + build de production
+npm run preview   # prévisualiser le build
+npm run lint      # ESLint
+```
+
+## Structure
+
+```text
+src/
+├── app/
+│   └── App.tsx                 # composition de l'application
+├── components/
+│   ├── layout/
+│   │   └── Sidebar.tsx
+│   └── ui/
+│       ├── ProgressBar.tsx
+│       └── Modal.tsx
+├── features/
+│   └── goals/
+│       ├── components/
+│       │   ├── GoalCard.tsx
+│       │   ├── GoalForm.tsx
+│       │   └── StepList.tsx
+│       ├── data/
+│       │   └── initialGoals.ts
+│       ├── hooks/
+│       │   └── useGoals.ts
+│       ├── services/
+│       │   └── goalStorage.ts
+│       └── types/
+│           └── goal.ts
+├── styles/
+│   └── global.css
+├── main.tsx
+└── vite-env.d.ts
+```
+
+## Fonctionnalités incluses
+
+- Création d'objectifs avec titre, description, catégorie et image (URL).
+- Ajout d'étapes à chaque objectif.
+- Validation / dévalidation des étapes.
+- Progression calculée automatiquement à partir des étapes.
+- Suppression d'un objectif.
+- Persistance locale via `localStorage`.
+- Filtre « Tous / En cours / Terminés ».
+- Mise en page responsive.
+
+## Architecture et évolutions
+
+Le code est organisé par **feature** : la logique métier des objectifs vit dans `features/goals`, tandis que les composants génériques et de mise en page sont séparés.
+
+La persistance est isolée derrière `goalStorage.ts`. Pour brancher plus tard une API Spring Boot, tu pourras remplacer cette implémentation par un client HTTP sans réécrire les composants. Les fonctions de mise à jour restent centralisées dans `useGoals.ts`.
+
+### Prochaines évolutions possibles
+
+- Authentification et synchronisation multi-appareils.
+- Upload d'images vers un stockage distant (plutôt que des URLs).
+- Dates cibles, priorités et rappels.
+- Vue calendrier / timeline.
+- Tests unitaires (Vitest) et tests end-to-end (Playwright).
+- API REST Spring Boot et base PostgreSQL.
+
+## Palette
+
+| Nom | HEX | Usage |
+|---|---|---|
+| Vanilla Cream | `#FFF7E6` | fond clair |
+| Blush Petal | `#F7C8D3` | accents doux |
+| Rosewood | `#B46A72` | accent principal |
+| Sage Leaf | `#A8B58A` | succès / progression |
+| Misty Sky | `#A9B7C6` | accent secondaire |
+| Midnight Lagoon | `#2D3A47` | texte / actions |
+
+Les données de démonstration sont fictives et peuvent être supprimées depuis l'interface.

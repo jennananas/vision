@@ -1,0 +1,21 @@
+
+# Dépendances
+node_modules/
+
+# Build
+dist/
+
+# Fichiers d'environnement
+.env
+.env.*
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Système
+.DS_Store
+Thumbs.db
