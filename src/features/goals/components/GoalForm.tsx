@@ -22,7 +22,7 @@ interface GoalFormProps {
 
 const MAX_SOURCE_IMAGE_SIZE = 15 * 1024 * 1024;
 const MAX_STORED_IMAGE_LENGTH = 700_000;
-const DEFAULT_CROP_ASPECT_RATIO = 0.72;
+const DEFAULT_CROP_ASPECT_RATIO = 2.4;
 
 interface CropDrag {
   pointerId: number;

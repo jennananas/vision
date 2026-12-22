@@ -35,7 +35,7 @@ import {
 
 type Filter = "all" | "active" | "done";
 type Page = "home" | "archive" | "victories" | "bilan" | "year";
-const DEFAULT_CROP_ASPECT_RATIO = 0.72;
+const DEFAULT_CROP_ASPECT_RATIO = 2.4;
 
 export default function App() {
   const [username] = useState("Jen");

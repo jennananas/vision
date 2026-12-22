@@ -1,4 +1,4 @@
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useRef, useState, type MouseEvent } from "react";
 import { ProgressBar } from "../../../components/ui/ProgressBar";
 import { StepList } from "./StepList";
@@ -20,6 +20,28 @@ const categoryClass: Record<Goal["category"], string> = {
   Sport: "tag--green",
 };
 
+const monthNames = [
+  "Janvier",
+  "Février",
+  "Mars",
+  "Avril",
+  "Mai",
+  "Juin",
+  "Juillet",
+  "Août",
+  "Septembre",
+  "Octobre",
+  "Novembre",
+  "Décembre",
+];
+
+function getDeadlineMonth(deadline?: string) {
+  const month = Number(deadline?.slice(5, 7));
+  return Number.isInteger(month) && month >= 1 && month <= 12
+    ? monthNames[month - 1]
+    : monthNames[11];
+}
+
 export function GoalCard({
   goal,
   onToggleStep,
@@ -27,11 +49,20 @@ export function GoalCard({
   onEdit,
 }: GoalCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const cardRef = useRef<HTMLElement>(null);
   const completed = goal.steps.filter((step) => step.completed).length;
   const progress = goal.steps.length
     ? Math.round((completed / goal.steps.length) * 100)
     : 0;
+  const progressStatus =
+    goal.steps.length === 0 || completed === 0
+      ? "À commencer"
+      : completed === goal.steps.length
+        ? "Accompli"
+        : "En route";
+  const deadlineMonth = getDeadlineMonth(goal.deadline);
+  const hasImage = Boolean(goal.imageUrl) && failedImageUrl !== goal.imageUrl;
 
   function handleDoubleClick(event: MouseEvent<HTMLElement>) {
     if (
@@ -50,7 +81,7 @@ export function GoalCard({
     const cropAspectRatio =
       imageBounds && imageBounds.height > 0
         ? imageBounds.width / imageBounds.height
-        : 0.72;
+        : 2.4;
     onEdit(goal, cropAspectRatio);
   }
 
@@ -62,20 +93,25 @@ export function GoalCard({
       title="Double-clique sur un champ pour modifier cet objectif"
     >
       <div className="goal-image-wrap">
-        {goal.imageUrl ? (
+        {hasImage ? (
           <img
             className="goal-image"
             src={goal.imageUrl}
             alt=""
             loading="lazy"
+            onError={() => setFailedImageUrl(goal.imageUrl)}
           />
         ) : (
-          <div className="goal-image-placeholder">✿</div>
+          <div className="goal-image-placeholder" aria-hidden="true">
+            <span className="goal-placeholder-sun" />
+            <span className="goal-placeholder-hill goal-placeholder-hill--back" />
+            <span className="goal-placeholder-hill goal-placeholder-hill--front" />
+            <span className="goal-placeholder-flag">
+              <span />
+            </span>
+          </div>
         )}
-        <span className="image-sparkle">✧</span>
-      </div>
-      <div className="goal-content">
-        <div className="goal-topline">
+        <div className="goal-image-overlay">
           <span className={`category-tag ${categoryClass[goal.category]}`}>
             {goal.category}
           </span>
@@ -84,6 +120,7 @@ export function GoalCard({
               className="icon-button goal-menu-button"
               onClick={() => setMenuOpen((open) => !open)}
               aria-label="Options de l'objectif"
+              aria-expanded={menuOpen}
             >
               <MoreHorizontal size={19} />
             </button>
@@ -109,25 +146,17 @@ export function GoalCard({
             )}
           </div>
         </div>
+      </div>
+      <div className="goal-content">
         <h3>{goal.title}</h3>
         <p className="goal-description">{goal.description}</p>
         <div className="goal-progress-line">
           <ProgressBar
             value={progress}
-            tone={
-              goal.category === "Bien-être"
-                ? "sage"
-                : goal.category === "Voyage"
-                  ? "blue"
-                  : "rose"
-            }
+            label={`Progression de ${goal.title}`}
           />
-          <span>{progress}%</span>
-        </div>
-        <div className="goal-steps-heading">
-          <span>Petites étapes</span>
           <span>
-            {completed}/{goal.steps.length}
+            {completed}/{goal.steps.length} · {progressStatus}
           </span>
         </div>
         <StepList
@@ -135,6 +164,12 @@ export function GoalCard({
           onToggle={(stepId) => onToggleStep(goal.id, stepId)}
           compact
         />
+        <footer className="goal-card-footer">
+          <CalendarDays size={19} aria-hidden="true" />
+          <span>
+            Échéance · <strong>{deadlineMonth}</strong>
+          </span>
+        </footer>
       </div>
     </article>
   );
