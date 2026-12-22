@@ -23,6 +23,7 @@ import { OverviewTimeline } from "../features/goals/components/OverviewTimeline"
 import { BilanPage } from "../features/bilan/components/BilanPage";
 import { VictoriesPage } from "../features/victories/components/VictoriesPage";
 import { YearTimelinePage } from "../features/year/components/YearTimelinePage";
+import { YearInPixelsPage } from "../features/year-in-pixels/components/YearInPixelsPage";
 import { useGoals } from "../features/goals/hooks/useGoals";
 import { useVictories } from "../features/victories/hooks/useVictories";
 import {
@@ -34,7 +35,7 @@ import {
 } from "../features/goals/types/goal";
 
 type Filter = "all" | "active" | "done";
-type Page = "home" | "archive" | "victories" | "bilan" | "year";
+type Page = "home" | "archive" | "victories" | "bilan" | "year" | "pixels";
 const goalSortOptions = [
   { value: "deadline", label: "Date d’échéance" },
   { value: "status", label: "Statut" },
@@ -374,6 +375,8 @@ export default function App() {
 
         {page === "year" ? (
           <YearTimelinePage goals={goals} />
+        ) : page === "pixels" ? (
+          <YearInPixelsPage />
         ) : page === "bilan" ? (
           <BilanPage goals={goals} victories={victories} />
         ) : page === "victories" ? (
