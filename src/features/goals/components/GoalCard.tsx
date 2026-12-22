@@ -177,17 +177,21 @@ export function GoalCard({
             {completed}/{goal.steps.length} · {progressStatus}
           </span>
         </div>
-        <StepList
-          steps={goal.steps}
-          onToggle={(stepId) => onToggleStep(goal.id, stepId)}
-          compact
-        />
-        <footer className="goal-card-footer">
-          <CalendarDays size={19} aria-hidden="true" />
-          <span>
-            Échéance · <strong>{deadlineMonth}</strong>
-          </span>
-        </footer>
+        <div className="goal-steps-wrap">
+          <StepList
+            steps={goal.steps}
+            onToggle={(stepId) => onToggleStep(goal.id, stepId)}
+            compact
+          />
+        </div>
+        {!onCollapse && (
+          <footer className="goal-card-footer">
+            <CalendarDays size={19} aria-hidden="true" />
+            <span>
+              Échéance · <strong>{deadlineMonth}</strong>
+            </span>
+          </footer>
+        )}
       </div>
     </article>
   );

@@ -137,6 +137,33 @@ export default function App() {
     setIsEditingWallQuote(false);
   }
 
+  function renderWallCards(columnIndex: number) {
+    return filteredGoals.flatMap((goal, wallIndex) =>
+      (wallIndex + 1) % 3 === columnIndex
+        ? [
+            <GoalWallCard
+              key={goal.id}
+              goal={goal}
+              wallIndex={wallIndex}
+              expanded={expandedWallGoalId === goal.id}
+              onToggleExpand={() =>
+                setExpandedWallGoalId((current) =>
+                  current === goal.id ? null : goal.id,
+                )
+              }
+              onToggleStep={toggleStep}
+              onDelete={deleteGoal}
+              onEdit={(goal, imageAspectRatio) => {
+                setEditingGoal(goal);
+                setCropAspectRatio(imageAspectRatio);
+                setIsFormOpen(true);
+              }}
+            />,
+          ]
+        : [],
+    );
+  }
+
   function getCurrentCropAspectRatio() {
     const imageWrap = document.querySelector<HTMLElement>(".goal-image-wrap");
     const bounds = imageWrap?.getBoundingClientRect();
@@ -387,97 +414,90 @@ export default function App() {
               {filteredGoals.length > 0 ? (
                 page === "home" && goalView === "wall" ? (
                   <div className="goal-wall">
-                    <div className="goal-wall-year-stamp" role="img" aria-label="Mon année 2027">
-                      <span>mon année</span>
-                      <strong>2027</strong>
-                    </div>
-                    <aside
-                      className="goal-wall-quote"
-                      role={isEditingWallQuote ? undefined : "button"}
-                      tabIndex={isEditingWallQuote ? undefined : 0}
-                      aria-label={
-                        isEditingWallQuote
-                          ? undefined
-                          : `Modifier la citation : ${wallQuote}`
-                      }
-                      title={
-                        isEditingWallQuote
-                          ? undefined
-                          : "Double-clique pour modifier la citation"
-                      }
-                      onDoubleClick={() => {
-                        if (!isEditingWallQuote) startWallQuoteEdit();
-                      }}
-                      onKeyDown={(event) => {
-                        if (
-                          !isEditingWallQuote &&
-                          (event.key === "Enter" || event.key === " ")
-                        ) {
-                          event.preventDefault();
-                          startWallQuoteEdit();
-                        }
-                      }}
-                    >
-                      {isEditingWallQuote ? (
-                        <textarea
-                          className="goal-wall-quote-editor"
-                          aria-label="Modifier la citation"
-                          autoFocus
-                          rows={Math.min(
-                            8,
-                            Math.max(2, wallQuoteDraft.split("\n").length),
-                          )}
-                          value={wallQuoteDraft}
-                          onChange={(event) =>
-                            setWallQuoteDraft(event.target.value)
+                    <div className="goal-wall-column">
+                      <div className="goal-wall-decorations">
+                        <div
+                          className="goal-wall-year-stamp"
+                          role="img"
+                          aria-label="Mon année 2027"
+                        >
+                          <span>mon année</span>
+                          <strong>2027</strong>
+                        </div>
+                        <aside
+                          className="goal-wall-quote"
+                          role={isEditingWallQuote ? undefined : "button"}
+                          tabIndex={isEditingWallQuote ? undefined : 0}
+                          aria-label={
+                            isEditingWallQuote
+                              ? undefined
+                              : `Modifier la citation : ${wallQuote}`
                           }
-                          onBlur={saveWallQuote}
+                          title={
+                            isEditingWallQuote
+                              ? undefined
+                              : "Double-clique pour modifier la citation"
+                          }
+                          onDoubleClick={() => {
+                            if (!isEditingWallQuote) startWallQuoteEdit();
+                          }}
                           onKeyDown={(event) => {
-                            if (event.key === "Escape") {
-                              event.preventDefault();
-                              cancelWallQuoteEdit();
-                            } else if (
-                              event.key === "Enter" &&
-                              (event.ctrlKey || event.metaKey)
+                            if (
+                              !isEditingWallQuote &&
+                              (event.key === "Enter" || event.key === " ")
                             ) {
                               event.preventDefault();
-                              saveWallQuote();
+                              startWallQuoteEdit();
                             }
                           }}
-                        />
-                      ) : (
-                        <p className="goal-wall-quote-text">{wallQuote}</p>
-                      )}
-                    </aside>
-                    {filteredGoals.map((goal, index) => (
-                      <GoalWallCard
-                        key={goal.id}
-                        goal={goal}
-                        wallIndex={index}
-                        expanded={expandedWallGoalId === goal.id}
-                        onToggleExpand={() =>
-                          setExpandedWallGoalId((current) =>
-                            current === goal.id ? null : goal.id,
-                          )
-                        }
-                        onToggleStep={toggleStep}
-                        onDelete={deleteGoal}
-                        onEdit={(goal, imageAspectRatio) => {
-                          setEditingGoal(goal);
-                          setCropAspectRatio(imageAspectRatio);
-                          setIsFormOpen(true);
-                        }}
-                      />
-                    ))}
-                    <button
-                      className="goal-wall-add"
-                      type="button"
-                      onClick={openNewGoalForm}
-                    >
-                      <Plus size={24} />
-                      <strong>Épingler un objectif</strong>
-                      <span>Ajoute une nouvelle intention au mur</span>
-                    </button>
+                        >
+                          {isEditingWallQuote ? (
+                            <textarea
+                              className="goal-wall-quote-editor"
+                              aria-label="Modifier la citation"
+                              autoFocus
+                              rows={Math.min(
+                                8,
+                                Math.max(2, wallQuoteDraft.split("\n").length),
+                              )}
+                              value={wallQuoteDraft}
+                              onChange={(event) =>
+                                setWallQuoteDraft(event.target.value)
+                              }
+                              onBlur={saveWallQuote}
+                              onKeyDown={(event) => {
+                                if (event.key === "Escape") {
+                                  event.preventDefault();
+                                  cancelWallQuoteEdit();
+                                } else if (
+                                  event.key === "Enter" &&
+                                  (event.ctrlKey || event.metaKey)
+                                ) {
+                                  event.preventDefault();
+                                  saveWallQuote();
+                                }
+                              }}
+                            />
+                          ) : (
+                            <p className="goal-wall-quote-text">{wallQuote}</p>
+                          )}
+                        </aside>
+                      </div>
+                      {renderWallCards(0)}
+                    </div>
+                    <div className="goal-wall-column">{renderWallCards(1)}</div>
+                    <div className="goal-wall-column">
+                      {renderWallCards(2)}
+                      <button
+                        className="goal-wall-add"
+                        type="button"
+                        onClick={openNewGoalForm}
+                      >
+                        <Plus size={24} />
+                        <strong>Épingler un objectif</strong>
+                        <span>Ajoute une nouvelle intention au mur</span>
+                      </button>
+                    </div>
                   </div>
                 ) : (
                   <div
