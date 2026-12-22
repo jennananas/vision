@@ -66,6 +66,7 @@ export function GoalCard({
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const cardRef = useRef<HTMLElement>(null);
   const completed = goal.steps.filter((step) => step.completed).length;
+  const isComplete = goal.steps.length > 0 && completed === goal.steps.length;
   const progress = goal.steps.length
     ? Math.round((completed / goal.steps.length) * 100)
     : 0;
@@ -113,7 +114,7 @@ export function GoalCard({
   return (
     <article
       ref={cardRef}
-      className="goal-card"
+      className={`goal-card${menuOpen ? " is-menu-open" : ""}${isComplete ? " is-done" : ""}`}
       onClick={onCollapse ? handleClick : undefined}
       onDoubleClick={handleDoubleClick}
       title={
@@ -214,9 +215,7 @@ export function GoalCard({
           </footer>
         )}
       </div>
-      {onCollapse && goal.steps.length > 0 && completed === goal.steps.length && (
-        <GoalDoneStamp completedAt={goal.completedAt} />
-      )}
+      {isComplete && <GoalDoneStamp completedAt={goal.completedAt} />}
     </article>
   );
 }

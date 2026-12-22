@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   ArrowUpRight,
+  ArrowUp,
+  ArrowDown,
   LayoutGrid,
   Image,
   Plus,
@@ -33,6 +35,13 @@ import {
 
 type Filter = "all" | "active" | "done";
 type Page = "home" | "archive" | "victories" | "bilan" | "year";
+const goalSortOptions = [
+  { value: "deadline", label: "Date d’échéance" },
+  { value: "status", label: "Statut" },
+  { value: "category", label: "Catégorie" },
+] as const;
+type GoalSortBy = (typeof goalSortOptions)[number]["value"];
+type SortDirection = "asc" | "desc";
 const DEFAULT_CROP_ASPECT_RATIO = 2.4;
 const DEFAULT_WALL_QUOTE = "Un petit pas chaque jour, et l'année est à moi.";
 const WALL_QUOTE_STORAGE_KEY = "petal-vision-board-wall-quote-v1";
@@ -128,6 +137,8 @@ export default function App() {
   const [categoryFilter, setCategoryFilter] = useState<GoalCategory | "all">(
     "all",
   );
+  const [goalSortBy, setGoalSortBy] = useState<GoalSortBy>("deadline");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [goalView, setGoalView] = useState<"grid" | "wall">("grid");
   const [expandedWallGoalId, setExpandedWallGoalId] = useState<string | null>(
     null,
@@ -181,6 +192,32 @@ export default function App() {
   );
   const displayedGoals =
     page === "home" && goalView === "wall" ? boardGoals : filteredGoals;
+  const sortedGoals = useMemo(() => {
+    const direction = sortDirection === "asc" ? 1 : -1;
+    return [...filteredGoals].sort((left, right) => {
+      if (goalSortBy === "deadline") {
+        const leftDeadline = left.deadline || `${BOARD_YEAR}-12-31`;
+        const rightDeadline = right.deadline || `${BOARD_YEAR}-12-31`;
+        return direction * leftDeadline.localeCompare(rightDeadline);
+      }
+
+      if (goalSortBy === "category") {
+        return (
+          direction *
+          left.category.localeCompare(right.category, "fr", {
+            sensitivity: "base",
+          })
+        );
+      }
+
+      const getStatusOrder = (goal: Goal) => {
+        const completedSteps = goal.steps.filter((step) => step.completed).length;
+        if (goal.steps.length === 0 || completedSteps === 0) return 0;
+        return completedSteps === goal.steps.length ? 2 : 1;
+      };
+      return direction * (getStatusOrder(left) - getStatusOrder(right));
+    });
+  }, [filteredGoals, goalSortBy, sortDirection]);
 
   function startWallQuoteEdit() {
     setWallQuoteDraft(wallQuote);
@@ -462,6 +499,45 @@ export default function App() {
                       </option>
                     ))}
                   </select>
+                  {!(page === "home" && goalView === "wall") && (
+                    <div className="goal-sort-controls">
+                      <select
+                        className="category-filter goal-sort-select"
+                        aria-label="Trier les objectifs par"
+                        value={goalSortBy}
+                        onChange={(event) => {
+                          const option = goalSortOptions.find(
+                            ({ value }) => value === event.target.value,
+                          );
+                          if (option) setGoalSortBy(option.value);
+                        }}
+                      >
+                        {goalSortOptions.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {`Trier par : ${option.label}`}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        className="sort-direction-button"
+                        type="button"
+                        aria-label={`Ordre ${sortDirection === "asc" ? "croissant" : "décroissant"}`}
+                        title={`Ordre ${sortDirection === "asc" ? "croissant" : "décroissant"}`}
+                        onClick={() =>
+                          setSortDirection((current) =>
+                            current === "asc" ? "desc" : "asc",
+                          )
+                        }
+                      >
+                        {sortDirection === "asc" ? (
+                          <ArrowUp size={14} aria-hidden="true" />
+                        ) : (
+                          <ArrowDown size={14} aria-hidden="true" />
+                        )}
+                        {sortDirection === "asc" ? "Croissant" : "Décroissant"}
+                      </button>
+                    </div>
+                  )}
                 </div>
                 <div className="filter-tools">
                   <span className="goal-count">
@@ -584,7 +660,7 @@ export default function App() {
                   </div>
                 ) : (
                   <div className="goals-grid">
-                    {filteredGoals.map((goal) => (
+                    {sortedGoals.map((goal) => (
                       <GoalCard
                         key={goal.id}
                         goal={goal}
