@@ -2,14 +2,9 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   ArrowUpRight,
   LayoutGrid,
-  List,
   Image,
   Plus,
   RotateCcw,
-  Target,
-  CheckCircle2,
-  CalendarDays,
-  
 } from "lucide-react";
 import { Sidebar } from "../components/layout/Sidebar";
 import {
@@ -19,10 +14,10 @@ import {
 } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Modal } from "../components/ui/Modal";
-import { ProgressBar } from "../components/ui/ProgressBar";
 import { GoalCard } from "../features/goals/components/GoalCard";
 import { GoalWallCard } from "../features/goals/components/GoalWallCard";
 import { GoalForm } from "../features/goals/components/GoalForm";
+import { OverviewTimeline } from "../features/goals/components/OverviewTimeline";
 import { BilanPage } from "../features/bilan/components/BilanPage";
 import { VictoriesPage } from "../features/victories/components/VictoriesPage";
 import { YearTimelinePage } from "../features/year/components/YearTimelinePage";
@@ -30,6 +25,7 @@ import { useGoals } from "../features/goals/hooks/useGoals";
 import { useVictories } from "../features/victories/hooks/useVictories";
 import {
   goalCategories,
+  BOARD_YEAR,
   type CreateGoalInput,
   type Goal,
   type GoalCategory,
@@ -40,6 +36,59 @@ type Page = "home" | "archive" | "victories" | "bilan" | "year";
 const DEFAULT_CROP_ASPECT_RATIO = 2.4;
 const DEFAULT_WALL_QUOTE = "Un petit pas chaque jour, et l'année est à moi.";
 const WALL_QUOTE_STORAGE_KEY = "petal-vision-board-wall-quote-v1";
+const MONTH_NAMES = [
+  "Janvier",
+  "Février",
+  "Mars",
+  "Avril",
+  "Mai",
+  "Juin",
+  "Juillet",
+  "Août",
+  "Septembre",
+  "Octobre",
+  "Novembre",
+  "Décembre",
+];
+
+function findUpcomingDeadline(goals: Goal[]) {
+  const currentDate = new Date();
+  const today = [
+    currentDate.getFullYear(),
+    String(currentDate.getMonth() + 1).padStart(2, "0"),
+    String(currentDate.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  const upcoming = goals
+    .filter(
+      (goal) =>
+        !(
+          goal.steps.length > 0 &&
+          goal.steps.every((step) => step.completed)
+        ),
+    )
+    .map((goal) => ({
+      goal,
+      deadline: goal.deadline || `${BOARD_YEAR}-12-31`,
+    }))
+    .filter(({ deadline }) => {
+      const month = Number(deadline.slice(5, 7));
+      return (
+        /^\d{4}-\d{2}-\d{2}$/.test(deadline) &&
+        month >= 1 &&
+        month <= 12 &&
+        deadline >= today
+      );
+    })
+    .sort((left, right) => left.deadline.localeCompare(right.deadline))[0];
+
+  if (!upcoming) return null;
+
+  return {
+    goal: upcoming.goal,
+    month: MONTH_NAMES[Number(upcoming.deadline.slice(5, 7)) - 1],
+  };
+}
 
 export default function App() {
   const [username] = useState("Jen");
@@ -59,6 +108,7 @@ export default function App() {
           day: "numeric",
           month: "long",
           year: "numeric"});
+  const upcomingDeadline = findUpcomingDeadline(goals);
   const { victories, addVictory } = useVictories();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isPinGoalsOpen, setIsPinGoalsOpen] = useState(false);
@@ -73,7 +123,7 @@ export default function App() {
   const [categoryFilter, setCategoryFilter] = useState<GoalCategory | "all">(
     "all",
   );
-  const [goalView, setGoalView] = useState<"grid" | "list" | "wall">("grid");
+  const [goalView, setGoalView] = useState<"grid" | "wall">("grid");
   const [expandedWallGoalId, setExpandedWallGoalId] = useState<string | null>(
     null,
   );
@@ -303,41 +353,30 @@ export default function App() {
               aria-label="Progression annuelle"
             >
               <div className="overview-main">
-                <div className="section-kicker">
-                  <span className="tiny-flower">✿</span> TON ANNÉE EN FLEUR
+                <div className="overview-progress-summary">
+                  <div className="overall-number">
+                    {stats.percentage}
+                    <span>%</span>
+                  </div>
+                  <div className="overview-progress-copy">
+                    <strong>Progression de l’année</strong>
+                    <span>
+                      {stats.completedSteps} étapes cochées sur{" "}
+                      {stats.totalSteps}
+                    </span>
+                  </div>
                 </div>
-                <div className="overall-number">
-                  {stats.percentage}
-                  <span>%</span>
-                </div>
-                <div className="overall-bottom">
-                  <span>Progression globale</span>
-                  <ProgressBar value={stats.percentage} />
-                </div>
+                <OverviewTimeline goals={goals} />
               </div>
-              <div className="overview-stat">
-                <span className="stat-icon stat-icon--rose">
-                  <Target size={23} />
-                </span>
+              <div className="overview-stat overview-stat--rose">
+                <span className="overview-stat-label">Objectifs</span>
                 <strong>{stats.totalGoals}</strong>
-                <span>Objectifs</span>
+                <span>à accomplir en {BOARD_YEAR}</span>
               </div>
-              <div className="overview-stat">
-                <span className="stat-icon stat-icon--sage">
-                  <CheckCircle2 size={23} />
-                </span>
-                <strong>
-                  {stats.completedSteps}
-                  <small> / {stats.totalSteps}</small>
-                </strong>
-                <span>Étapes cochées</span>
-              </div>
-              <div className="overview-stat">
-                <span className="stat-icon stat-icon--blue">
-                  <CalendarDays size={23} />
-                </span>
-                <strong>2027</strong>
-                <span>Mon année</span>
+              <div className="overview-stat overview-stat--blue">
+                <span className="overview-stat-label">Prochaine échéance</span>
+                <strong>{upcomingDeadline?.month ?? "—"}</strong>
+                <span>{upcomingDeadline?.goal.title ?? "Aucune échéance"}</span>
               </div>
             </section>
 
@@ -433,14 +472,6 @@ export default function App() {
                         onClick={() => setGoalView("grid")}
                       >
                         <LayoutGrid size={15} /> Grille
-                      </button>
-                      <button
-                        className={`goal-view-tab${goalView === "list" ? " is-selected" : ""}`}
-                        type="button"
-                        aria-pressed={goalView === "list"}
-                        onClick={() => setGoalView("list")}
-                      >
-                        <List size={15} /> Liste
                       </button>
                       <button
                         className={`goal-view-tab${goalView === "wall" ? " is-selected" : ""}`}
@@ -547,9 +578,7 @@ export default function App() {
                     </div>
                   </div>
                 ) : (
-                  <div
-                    className={`goals-grid${page === "home" && goalView === "list" ? " goals-grid--list" : ""}`}
-                  >
+                  <div className="goals-grid">
                     {filteredGoals.map((goal) => (
                       <GoalCard
                         key={goal.id}
