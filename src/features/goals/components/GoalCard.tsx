@@ -9,6 +9,7 @@ interface GoalCardProps {
   onToggleStep: (goalId: string, stepId: string) => void;
   onDelete: (goalId: string) => void;
   onEdit: (goal: Goal, cropAspectRatio: number) => void;
+  onCollapse?: () => void;
 }
 
 const categoryClass: Record<Goal["category"], string> = {
@@ -47,6 +48,7 @@ export function GoalCard({
   onToggleStep,
   onDelete,
   onEdit,
+  onCollapse,
 }: GoalCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
@@ -65,6 +67,7 @@ export function GoalCard({
   const hasImage = Boolean(goal.imageUrl) && failedImageUrl !== goal.imageUrl;
 
   function handleDoubleClick(event: MouseEvent<HTMLElement>) {
+    if (onCollapse) return;
     if (
       event.target instanceof Element &&
       event.target.closest("button")
@@ -72,6 +75,16 @@ export function GoalCard({
       return;
     }
     handleEdit();
+  }
+
+  function handleClick(event: MouseEvent<HTMLElement>) {
+    if (
+      !onCollapse ||
+      (event.target instanceof Element && event.target.closest("button"))
+    ) {
+      return;
+    }
+    onCollapse();
   }
 
   function handleEdit() {
@@ -89,8 +102,13 @@ export function GoalCard({
     <article
       ref={cardRef}
       className="goal-card"
+      onClick={onCollapse ? handleClick : undefined}
       onDoubleClick={handleDoubleClick}
-      title="Double-clique sur un champ pour modifier cet objectif"
+      title={
+        onCollapse
+          ? "Clique sur la carte pour la replier"
+          : "Double-clique sur un champ pour modifier cet objectif"
+      }
     >
       <div className="goal-image-wrap">
         {hasImage ? (

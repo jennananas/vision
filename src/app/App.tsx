@@ -1,8 +1,9 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   ArrowUpRight,
   LayoutGrid,
   List,
+  Image,
   Plus,
   RotateCcw,
   Target,
@@ -20,6 +21,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Modal } from "../components/ui/Modal";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { GoalCard } from "../features/goals/components/GoalCard";
+import { GoalWallCard } from "../features/goals/components/GoalWallCard";
 import { GoalForm } from "../features/goals/components/GoalForm";
 import { BilanPage } from "../features/bilan/components/BilanPage";
 import { VictoriesPage } from "../features/victories/components/VictoriesPage";
@@ -36,6 +38,8 @@ import {
 type Filter = "all" | "active" | "done";
 type Page = "home" | "archive" | "victories" | "bilan" | "year";
 const DEFAULT_CROP_ASPECT_RATIO = 2.4;
+const DEFAULT_WALL_QUOTE = "Un petit pas chaque jour, et l'année est à moi.";
+const WALL_QUOTE_STORAGE_KEY = "petal-vision-board-wall-quote-v1";
 
 export default function App() {
   const [username] = useState("Jen");
@@ -66,7 +70,25 @@ export default function App() {
   const [categoryFilter, setCategoryFilter] = useState<GoalCategory | "all">(
     "all",
   );
-  const [goalView, setGoalView] = useState<"grid" | "list">("grid");
+  const [goalView, setGoalView] = useState<"grid" | "list" | "wall">("grid");
+  const [expandedWallGoalId, setExpandedWallGoalId] = useState<string | null>(
+    null,
+  );
+  const [wallQuote, setWallQuote] = useState(DEFAULT_WALL_QUOTE);
+  const [wallQuoteDraft, setWallQuoteDraft] = useState("");
+  const [isEditingWallQuote, setIsEditingWallQuote] = useState(false);
+  const [wallQuoteError, setWallQuoteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const savedQuote = localStorage.getItem(WALL_QUOTE_STORAGE_KEY);
+      if (savedQuote !== null) setWallQuote(savedQuote);
+    } catch {
+      setWallQuoteError(
+        "Impossible de lire la citation enregistrée sur cet appareil.",
+      );
+    }
+  }, []);
 
   const filteredGoals = useMemo(() => {
     let visible =
@@ -90,6 +112,30 @@ export default function App() {
       visible = visible.filter((goal) => goal.category === categoryFilter);
     return visible;
   }, [categoryFilter, filter, goals, page]);
+
+  function startWallQuoteEdit() {
+    setWallQuoteDraft(wallQuote);
+    setIsEditingWallQuote(true);
+  }
+
+  function saveWallQuote() {
+    const nextQuote = wallQuoteDraft.trim();
+    try {
+      localStorage.setItem(WALL_QUOTE_STORAGE_KEY, nextQuote);
+      setWallQuote(nextQuote);
+      setWallQuoteError(null);
+      setIsEditingWallQuote(false);
+    } catch {
+      setWallQuoteError(
+        "Impossible d'enregistrer la citation sur cet appareil.",
+      );
+    }
+  }
+
+  function cancelWallQuoteEdit() {
+    setWallQuoteDraft(wallQuote);
+    setIsEditingWallQuote(false);
+  }
 
   function getCurrentCropAspectRatio() {
     const imageWrap = document.querySelector<HTMLElement>(".goal-image-wrap");
@@ -147,6 +193,11 @@ export default function App() {
         {storageError && (
           <p className="storage-error" role="alert">
             {storageError}
+          </p>
+        )}
+        {wallQuoteError && (
+          <p className="storage-error" role="alert">
+            {wallQuoteError}
           </p>
         )}
 
@@ -225,7 +276,9 @@ export default function App() {
                   <h2>
                     {page === "archive"
                       ? "Mes petites victoires"
-                      : "Mes objectifs"}{" "}
+                      : page === "home" && goalView === "wall"
+                        ? "Mon mur de rêves"
+                        : "Mes objectifs"}{" "}
                     <span>✧</span>
                   </h2>
                 </div>
@@ -298,53 +351,153 @@ export default function App() {
                     {filteredGoals.length > 1 ? "objectifs" : "objectif"}
                   </span>
                   {page === "home" && (
-                    <button
-                      className="view-toggle"
-                      type="button"
-                      aria-label={
-                        goalView === "grid"
-                          ? "Passer en affichage liste"
-                          : "Passer en affichage grille"
-                      }
-                      title={
-                        goalView === "grid"
-                          ? "Afficher en liste"
-                          : "Afficher en grille"
-                      }
-                      onClick={() =>
-                        setGoalView((current) =>
-                          current === "grid" ? "list" : "grid",
-                        )
-                      }
-                    >
-                      {goalView === "grid" ? (
-                        <List size={17} />
-                      ) : (
-                        <LayoutGrid size={17} />
-                      )}
-                    </button>
+                    <div className="goal-view-tabs" role="group" aria-label="Affichage des objectifs">
+                      <button
+                        className={`goal-view-tab${goalView === "grid" ? " is-selected" : ""}`}
+                        type="button"
+                        aria-pressed={goalView === "grid"}
+                        onClick={() => setGoalView("grid")}
+                      >
+                        <LayoutGrid size={15} /> Grille
+                      </button>
+                      <button
+                        className={`goal-view-tab${goalView === "list" ? " is-selected" : ""}`}
+                        type="button"
+                        aria-pressed={goalView === "list"}
+                        onClick={() => setGoalView("list")}
+                      >
+                        <List size={15} /> Liste
+                      </button>
+                      <button
+                        className={`goal-view-tab${goalView === "wall" ? " is-selected" : ""}`}
+                        type="button"
+                        aria-pressed={goalView === "wall"}
+                        onClick={() => {
+                          setGoalView("wall");
+                          setExpandedWallGoalId(null);
+                        }}
+                      >
+                        <Image size={15} /> Mur
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>
 
               {filteredGoals.length > 0 ? (
-                <div
-                  className={`goals-grid${page === "home" && goalView === "list" ? " goals-grid--list" : ""}`}
-                >
-                  {filteredGoals.map((goal) => (
-                    <GoalCard
-                      key={goal.id}
-                      goal={goal}
-                      onToggleStep={toggleStep}
-                      onDelete={deleteGoal}
-                      onEdit={(goal, imageAspectRatio) => {
-                        setEditingGoal(goal);
-                        setCropAspectRatio(imageAspectRatio);
-                        setIsFormOpen(true);
+                page === "home" && goalView === "wall" ? (
+                  <div className="goal-wall">
+                    <div className="goal-wall-year-stamp" role="img" aria-label="Mon année 2027">
+                      <span>mon année</span>
+                      <strong>2027</strong>
+                    </div>
+                    <aside
+                      className="goal-wall-quote"
+                      role={isEditingWallQuote ? undefined : "button"}
+                      tabIndex={isEditingWallQuote ? undefined : 0}
+                      aria-label={
+                        isEditingWallQuote
+                          ? undefined
+                          : `Modifier la citation : ${wallQuote}`
+                      }
+                      title={
+                        isEditingWallQuote
+                          ? undefined
+                          : "Double-clique pour modifier la citation"
+                      }
+                      onDoubleClick={() => {
+                        if (!isEditingWallQuote) startWallQuoteEdit();
                       }}
-                    />
-                  ))}
-                </div>
+                      onKeyDown={(event) => {
+                        if (
+                          !isEditingWallQuote &&
+                          (event.key === "Enter" || event.key === " ")
+                        ) {
+                          event.preventDefault();
+                          startWallQuoteEdit();
+                        }
+                      }}
+                    >
+                      {isEditingWallQuote ? (
+                        <textarea
+                          className="goal-wall-quote-editor"
+                          aria-label="Modifier la citation"
+                          autoFocus
+                          rows={Math.min(
+                            8,
+                            Math.max(2, wallQuoteDraft.split("\n").length),
+                          )}
+                          value={wallQuoteDraft}
+                          onChange={(event) =>
+                            setWallQuoteDraft(event.target.value)
+                          }
+                          onBlur={saveWallQuote}
+                          onKeyDown={(event) => {
+                            if (event.key === "Escape") {
+                              event.preventDefault();
+                              cancelWallQuoteEdit();
+                            } else if (
+                              event.key === "Enter" &&
+                              (event.ctrlKey || event.metaKey)
+                            ) {
+                              event.preventDefault();
+                              saveWallQuote();
+                            }
+                          }}
+                        />
+                      ) : (
+                        <p className="goal-wall-quote-text">{wallQuote}</p>
+                      )}
+                    </aside>
+                    {filteredGoals.map((goal, index) => (
+                      <GoalWallCard
+                        key={goal.id}
+                        goal={goal}
+                        wallIndex={index}
+                        expanded={expandedWallGoalId === goal.id}
+                        onToggleExpand={() =>
+                          setExpandedWallGoalId((current) =>
+                            current === goal.id ? null : goal.id,
+                          )
+                        }
+                        onToggleStep={toggleStep}
+                        onDelete={deleteGoal}
+                        onEdit={(goal, imageAspectRatio) => {
+                          setEditingGoal(goal);
+                          setCropAspectRatio(imageAspectRatio);
+                          setIsFormOpen(true);
+                        }}
+                      />
+                    ))}
+                    <button
+                      className="goal-wall-add"
+                      type="button"
+                      onClick={openNewGoalForm}
+                    >
+                      <Plus size={24} />
+                      <strong>Épingler un objectif</strong>
+                      <span>Ajoute une nouvelle intention au mur</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    className={`goals-grid${page === "home" && goalView === "list" ? " goals-grid--list" : ""}`}
+                  >
+                    {filteredGoals.map((goal) => (
+                      <GoalCard
+                        key={goal.id}
+                        goal={goal}
+                        onToggleStep={toggleStep}
+                        onDelete={deleteGoal}
+                        onEdit={(goal, imageAspectRatio) => {
+                          setEditingGoal(goal);
+                          setCropAspectRatio(imageAspectRatio);
+                          setIsFormOpen(true);
+                        }}
+                      />
+                    ))}
+                  </div>
+                )
               ) : (
                 <div className="empty-state">
                   <span>✿</span>
