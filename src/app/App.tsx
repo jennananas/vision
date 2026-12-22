@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import {
   ArrowUpRight,
   LayoutGrid,
@@ -12,6 +12,12 @@ import {
   Heart,
 } from "lucide-react";
 import { Sidebar } from "../components/layout/Sidebar";
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Modal } from "../components/ui/Modal";
 import { ProgressBar } from "../components/ui/ProgressBar";
 import { GoalCard } from "../features/goals/components/GoalCard";
@@ -116,16 +122,30 @@ export default function App() {
   }
   
   return (
-    <div className="app-shell">
-      <Sidebar
-        active={page}
-        onNavigate={(nextPage) => {
-          setPage(nextPage);
-          setFilter("all");
-          setCategoryFilter("all");
-        }}
-      />
-      <main className="main-content">
+    <TooltipProvider>
+      <SidebarProvider
+        className="app-shell"
+        style={
+          {
+            "--sidebar-width": "218px",
+            "--sidebar-width-icon": "76px",
+          } as CSSProperties
+        }
+      >
+        <Sidebar
+          active={page}
+          onNavigate={(nextPage) => {
+            setPage(nextPage);
+            setFilter("all");
+            setCategoryFilter("all");
+          }}
+        />
+        <SidebarInset className="main-content">
+          <SidebarTrigger
+            className="mobile-sidebar-trigger"
+            aria-label="Ouvrir la navigation"
+            title="Ouvrir la navigation"
+          />
         {storageError && (
           <p className="storage-error" role="alert">
             {storageError}
@@ -357,7 +377,7 @@ export default function App() {
             </p>
           </>
         )}
-      </main>
+        </SidebarInset>
 
       {(page === "home" || page === "archive") && (
         <button
@@ -418,6 +438,7 @@ export default function App() {
           </div>
         </Modal>
       )}
-    </div>
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }

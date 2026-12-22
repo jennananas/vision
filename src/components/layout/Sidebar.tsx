@@ -4,84 +4,109 @@ import {
   Compass,
   Flower2,
   House,
-  Sparkles,
   Settings,
+  Sparkles,
 } from "lucide-react";
+import {
+  Sidebar as ShadcnSidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
+} from "@/components/ui/sidebar";
+
+type Page = "home" | "archive" | "victories" | "bilan" | "year";
 
 interface SidebarProps {
-  active: "home" | "archive" | "victories" | "bilan" | "year";
-  onNavigate: (
-    page: "home" | "archive" | "victories" | "bilan" | "year",
-  ) => void;
+  active: Page;
+  onNavigate: (page: Page) => void;
 }
 
+const navigationItems = [
+  { page: "home", label: "Mon board", icon: House },
+  { page: "year", label: "Mon année", icon: Compass },
+  { page: "archive", label: "Archives", icon: Archive },
+  { page: "victories", label: "Victoires", icon: Sparkles },
+  { page: "bilan", label: "Bilan", icon: CalendarDays },
+] satisfies { page: Page; label: string; icon: typeof House }[];
+
 export function Sidebar({ active, onNavigate }: SidebarProps) {
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  function navigate(page: Page) {
+    onNavigate(page);
+    if (isMobile) setOpenMobile(false);
+  }
+
   return (
-    <aside className="sidebar">
-      <a
-        className="brand"
-        href="#"
-        onClick={(event) => {
-          event.preventDefault();
-          onNavigate("home");
-        }}
-      >
-        <span className="brand-mark">
-          <Flower2 size={26} strokeWidth={1.6} />
-        </span>
-        <span>
-          vision<span className="brand-dot">.</span>
-        </span>
-      </a>
-      <nav className="side-nav" aria-label="Navigation principale">
-        <button
-          className={`nav-item ${active === "home" ? "is-active" : ""}`}
-          onClick={() => onNavigate("home")}
-          aria-label="Mon board"
+    <ShadcnSidebar collapsible="icon" className="app-sidebar">
+      <SidebarHeader className="app-sidebar-header">
+        <a
+          className="app-sidebar-brand"
+          href="#"
+          onClick={(event) => {
+            event.preventDefault();
+            navigate("home");
+          }}
         >
-          <House size={18} /> <span>Mon board</span>
-        </button>
-        <button
-          className={`nav-item ${active === "year" ? "is-active" : ""}`}
-          onClick={() => onNavigate("year")}
-          aria-label="Mon année"
-        >
-          <Compass size={18} /> <span>Mon année</span>
-        </button>
-        <button
-          className={`nav-item ${active === "archive" ? "is-active" : ""}`}
-          onClick={() => onNavigate("archive")}
-          aria-label="Archives"
-        >
-          <Archive size={18} /> <span>Archives</span>
-        </button>
-        <button
-          className={`nav-item ${active === "victories" ? "is-active" : ""}`}
-          onClick={() => onNavigate("victories")}
-          aria-label="Victoires"
-        >
-          <Sparkles size={18} /> <span>Victoires</span>
-        </button>
-        <button
-          className={`nav-item ${active === "bilan" ? "is-active" : ""}`}
-          onClick={() => onNavigate("bilan")}
-          aria-label="Bilan"
-        >
-          <CalendarDays size={18} /> <span>Bilan</span>
-        </button>
-        <button
-          className="nav-item nav-item--muted"
-          type="button"
-          title="À venir"
-        >
-          <Settings size={18} /> <span>Paramètres</span>
-        </button>
-      </nav>
-      <div className="sidebar-note">
-        <span>✿</span>
-        <p>Les petits pas font les grands changements.</p>
-      </div>
-      <div className="sidebar-bottom">MADE FOR YOUR DREAMS</div>
-    </aside>
+          <span className="app-sidebar-brand-mark">
+            <Flower2 size={26} strokeWidth={1.6} />
+          </span>
+          <span className="app-sidebar-brand-name">
+            vision<span className="brand-dot">.</span>
+          </span>
+        </a>
+        <SidebarTrigger
+          className="app-sidebar-trigger"
+          aria-label="Réduire ou développer la barre latérale"
+          title="Réduire ou développer la barre latérale"
+        />
+      </SidebarHeader>
+
+      <SidebarContent className="app-sidebar-content">
+        <SidebarGroup className="app-sidebar-group">
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {navigationItems.map(({ page, label, icon: Icon }) => (
+                <SidebarMenuItem key={page}>
+                  <SidebarMenuButton
+                    isActive={active === page}
+                    tooltip={label}
+                    onClick={() => navigate(page)}
+                  >
+                    <Icon />
+                    <span>{label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <SidebarFooter className="app-sidebar-footer">
+        <div className="app-sidebar-note">
+          <span aria-hidden="true">✿</span>
+          <p>Les petits pas font les grands changements.</p>
+        </div>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton tooltip="Paramètres (à venir)" aria-disabled="true">
+              <Settings />
+              <span>Paramètres</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+        <div className="app-sidebar-bottom">MADE FOR YOUR DREAMS</div>
+      </SidebarFooter>
+      <SidebarRail />
+    </ShadcnSidebar>
   );
 }
