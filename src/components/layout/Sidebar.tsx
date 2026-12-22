@@ -1,7 +1,6 @@
 import {
   Archive,
   CalendarDays,
-  Compass,
   Flower2,
   Grid3X3,
   House,
@@ -23,7 +22,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
-type Page = "home" | "archive" | "victories" | "bilan" | "year" | "pixels";
+type Page = "home" | "archive" | "victories" | "bilan" | "pixels";
 
 interface SidebarProps {
   active: Page;
@@ -32,10 +31,9 @@ interface SidebarProps {
 
 const navigationItems = [
   { page: "home", label: "Mon board", icon: House },
-  { page: "year", label: "Mon année", icon: Compass },
   { page: "pixels", label: "Year in pixels", icon: Grid3X3 },
-  { page: "archive", label: "Archives", icon: Archive },
   { page: "victories", label: "Victoires", icon: Sparkles },
+  { page: "archive", label: "Archives", icon: Archive },
   { page: "bilan", label: "Bilan", icon: CalendarDays },
 ] satisfies { page: Page; label: string; icon: typeof House }[];
 
