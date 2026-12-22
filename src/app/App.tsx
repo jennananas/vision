@@ -80,13 +80,18 @@ function findUpcomingDeadline(goals: Goal[]) {
         deadline >= today
       );
     })
-    .sort((left, right) => left.deadline.localeCompare(right.deadline))[0];
+    .sort((left, right) => left.deadline.localeCompare(right.deadline));
 
-  if (!upcoming) return null;
+  const nextDeadline = upcoming[0];
+  if (!nextDeadline) return null;
 
   return {
-    goal: upcoming.goal,
-    month: MONTH_NAMES[Number(upcoming.deadline.slice(5, 7)) - 1],
+    goals: upcoming
+      .filter(
+        ({ deadline }) => deadline.slice(0, 7) === nextDeadline.deadline.slice(0, 7),
+      )
+      .map(({ goal }) => goal),
+    month: MONTH_NAMES[Number(nextDeadline.deadline.slice(5, 7)) - 1],
   };
 }
 
@@ -369,23 +374,23 @@ export default function App() {
                 <OverviewTimeline goals={goals} />
               </div>
               <div className="overview-stat overview-stat--rose">
-                <span className="overview-stat-label">Objectifs</span>
+                <span className="overview-stat-label font-bold">Objectifs</span>
                 <strong>{stats.totalGoals}</strong>
                 <span>à accomplir en {BOARD_YEAR}</span>
               </div>
               <div className="overview-stat overview-stat--blue">
-                <span className="overview-stat-label">Prochaine échéance</span>
+                <span className="overview-stat-label font-bold">Prochaine échéance</span>
                 <strong>{upcomingDeadline?.month ?? "—"}</strong>
-                <span>{upcomingDeadline?.goal.title ?? "Aucune échéance"}</span>
+                <span>
+                  {upcomingDeadline?.goals.map((goal) => goal.title).join(", ") ??
+                    "Aucune échéance"}
+                </span>
               </div>
             </section>
 
             <section className="goals-section">
               <div className="goals-heading">
                 <div>
-                  <p className="section-kicker">
-                    IMAGINER · CONSTRUIRE · CÉLÉBRER
-                  </p>
                   <h2>
                     {page === "archive"
                       ? "Mes petites victoires"

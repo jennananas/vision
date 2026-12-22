@@ -104,7 +104,7 @@ export function OverviewTimeline({ goals }: OverviewTimelineProps) {
                     type="button"
                     aria-label={`Afficher les objectifs de ${month.name}`}
                   >
-                    {isComplete ? <Check size={9} strokeWidth={3} /> : null}
+                    {isComplete ? <Check size={12} strokeWidth={3} /> : null}
                   </button>
                 </TooltipTrigger>
                 <TooltipContent
