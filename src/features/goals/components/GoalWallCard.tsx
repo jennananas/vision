@@ -15,7 +15,7 @@ interface GoalWallCardProps {
   onEdit: (goal: Goal, cropAspectRatio: number) => void;
 }
 
-const categoryClass: Record<Goal["category"], string> = {
+const categoryClass: Record<string, string> = {
   Voyage: "tag--blue",
   "Bien-être": "tag--sage",
   Apprentissage: "tag--rose",
@@ -106,7 +106,9 @@ export function GoalWallCard({
                   </span>
                 </span>
               )}
-              <span className={`category-tag ${categoryClass[goal.category]}`}>
+              <span
+                className={`category-tag ${categoryClass[goal.category] ?? "tag--rose"}`}
+              >
                 {goal.category}
               </span>
             </span>

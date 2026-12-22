@@ -9,7 +9,7 @@ export const goalCategories = [
   "Carrière",
 ] as const;
 
-export type GoalCategory = (typeof goalCategories)[number];
+export type GoalCategory = string;
 
 export interface GoalStep {
   id: string;

@@ -134,8 +134,8 @@ export default function App() {
   const [isResetOpen, setIsResetOpen] = useState(false);
   const [page, setPage] = useState<Page>("home");
   const [filter, setFilter] = useState<Filter>("all");
-  const [categoryFilter, setCategoryFilter] = useState<GoalCategory | "all">(
-    "all",
+  const [categoryFilter, setCategoryFilter] = useState<GoalCategory | null>(
+    null,
   );
   const [goalSortBy, setGoalSortBy] = useState<GoalSortBy>("deadline");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
@@ -147,6 +147,11 @@ export default function App() {
   const [wallQuoteDraft, setWallQuoteDraft] = useState("");
   const [isEditingWallQuote, setIsEditingWallQuote] = useState(false);
   const [wallQuoteError, setWallQuoteError] = useState<string | null>(null);
+
+  const availableCategories = useMemo(
+    () => [...new Set([...goalCategories, ...goals.map((goal) => goal.category)])],
+    [goals],
+  );
 
   useEffect(() => {
     try {
@@ -177,7 +182,7 @@ export default function App() {
         (goal) =>
           goal.steps.length > 0 && goal.steps.every((step) => step.completed),
       );
-    if (categoryFilter !== "all")
+    if (categoryFilter !== null)
       visible = visible.filter((goal) => goal.category === categoryFilter);
     return visible;
   }, [categoryFilter, filter, goals, page]);
@@ -347,7 +352,7 @@ export default function App() {
           onNavigate={(nextPage) => {
             setPage(nextPage);
             setFilter("all");
-            setCategoryFilter("all");
+            setCategoryFilter(null);
           }}
         />
         <SidebarInset className="main-content">
@@ -483,17 +488,16 @@ export default function App() {
                   <select
                     className="category-filter"
                     aria-label="Filtrer par catégorie"
-                    value={categoryFilter}
-                    onChange={(event) =>
-                      setCategoryFilter(
-                        goalCategories.find(
-                          (category) => category === event.target.value,
-                        ) ?? "all",
-                      )
-                    }
+                    value={categoryFilter ?? ""}
+                    onChange={(event) => {
+                      const selectedCategory = availableCategories.find(
+                        (category) => category === event.target.value,
+                      );
+                      setCategoryFilter(selectedCategory ?? null);
+                    }}
                   >
-                    <option value="all">Toutes catégories</option>
-                    {goalCategories.map((category) => (
+                    <option value="">Toutes catégories</option>
+                    {availableCategories.map((category) => (
                       <option key={category} value={category}>
                         {category}
                       </option>
@@ -743,6 +747,7 @@ export default function App() {
             key={editingGoal?.id ?? "new-goal"}
             initialGoal={editingGoal ?? undefined}
             cropAspectRatio={cropAspectRatio}
+            categories={availableCategories}
             onSubmit={handleSaveGoal}
             onCancel={closeGoalForm}
           />

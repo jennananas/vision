@@ -5,9 +5,9 @@ import {
   type FormEvent,
   type PointerEvent,
 } from "react";
+import { Plus, Sparkles } from "lucide-react";
 import {
   BOARD_YEAR,
-  goalCategories,
   type CreateGoalInput,
   type GoalCategory,
   type Goal,
@@ -16,6 +16,7 @@ import {
 interface GoalFormProps {
   onSubmit: (input: CreateGoalInput) => void;
   onCancel: () => void;
+  categories: GoalCategory[];
   initialGoal?: Goal;
   cropAspectRatio: number;
 }
@@ -143,6 +144,7 @@ async function cropImage(
 export function GoalForm({
   onSubmit,
   onCancel,
+  categories,
   initialGoal,
   cropAspectRatio,
 }: GoalFormProps) {
@@ -171,6 +173,10 @@ export function GoalForm({
   const [category, setCategory] = useState<GoalCategory>(
     initialGoal?.category ?? "Personnel",
   );
+  const [customCategories, setCustomCategories] = useState<GoalCategory[]>([]);
+  const [isAddingCategory, setIsAddingCategory] = useState(false);
+  const [newCategory, setNewCategory] = useState("");
+  const [categoryError, setCategoryError] = useState("");
   const [stepsText, setStepsText] = useState(
     initialGoal?.steps.map((step) => step.title).join("\n") ?? "",
   );
@@ -178,6 +184,13 @@ export function GoalForm({
     initialGoal?.deadline ?? `${BOARD_YEAR}-12-31`,
   );
   const previewImage = uploadedImage || imageUrl;
+  const categoryOptions = [
+    ...new Set([
+      ...categories,
+      ...customCategories,
+      ...(initialGoal ? [initialGoal.category] : []),
+    ]),
+  ];
   const safeCropAspectRatio =
     Number.isFinite(cropAspectRatio) && cropAspectRatio > 0
       ? cropAspectRatio
@@ -262,6 +275,29 @@ export function GoalForm({
     }
   }
 
+  function handleAddCategory() {
+    const categoryName = newCategory.trim().replace(/\s+/g, " ");
+    if (!categoryName) {
+      setCategoryError("Saisis un nom de catégorie.");
+      return;
+    }
+
+    const existingCategory = categoryOptions.find(
+      (item) =>
+        item.localeCompare(categoryName, "fr", { sensitivity: "base" }) === 0,
+    );
+    if (existingCategory) {
+      setCategory(existingCategory);
+    } else {
+      setCustomCategories((current) => [...current, categoryName]);
+      setCategory(categoryName);
+    }
+
+    setNewCategory("");
+    setCategoryError("");
+    setIsAddingCategory(false);
+  }
+
   async function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -344,7 +380,7 @@ export function GoalForm({
   return (
     <form className="goal-form" onSubmit={handleSubmit}>
       <label>
-        Nom de ton objectif <span>*</span>
+        Nom de ton objectif *
         <input
           value={title}
           onChange={(event) => setTitle(event.target.value)}
@@ -486,19 +522,69 @@ export function GoalForm({
           )}
         </div>
       )}
-      <label>
-        Catégorie
-        <select
-          value={category}
-          onChange={(event) => setCategory(event.target.value as GoalCategory)}
-        >
-          {goalCategories.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="goal-form-category-field">
+        <label htmlFor="goal-category">Catégorie</label>
+        <div className="goal-form-category-controls">
+          <select
+            id="goal-category"
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+          >
+            {categoryOptions.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+          <button
+            className="goal-form-add-category"
+            type="button"
+            onClick={() => {
+              setIsAddingCategory((current) => !current);
+              setCategoryError("");
+            }}
+          >
+            <Plus size={14} aria-hidden="true" />
+            Nouvelle catégorie
+          </button>
+        </div>
+      </div>
+      {isAddingCategory && (
+        <div className="goal-form-new-category">
+          <label htmlFor="goal-new-category">Nom de la catégorie</label>
+          <div className="goal-form-new-category-controls">
+            <input
+              id="goal-new-category"
+              value={newCategory}
+              onChange={(event) => {
+                setNewCategory(event.target.value);
+                setCategoryError("");
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  handleAddCategory();
+                }
+              }}
+              placeholder="Ex. Créativité"
+              maxLength={32}
+              autoFocus
+            />
+            <button
+              className="button button--ghost"
+              type="button"
+              onClick={handleAddCategory}
+            >
+              Ajouter
+            </button>
+          </div>
+          {categoryError && (
+            <small className="goal-form-category-error" role="alert">
+              {categoryError}
+            </small>
+          )}
+        </div>
+      )}
       <label>
         Date limite
         <input
@@ -511,9 +597,22 @@ export function GoalForm({
         />
         <small>Par défaut, ton objectif est prévu pour décembre {BOARD_YEAR}.</small>
       </label>
-      <label>
-        Étapes (une par ligne)
+      <div className="goal-form-steps-field">
+        <div className="goal-form-steps-heading">
+          <label htmlFor="goal-steps">Étapes (une par ligne)</label>
+          <button
+            className="goal-form-generate-steps"
+            type="button"
+            disabled
+            title="Disponible bientôt"
+          >
+            <Sparkles size={14} aria-hidden="true" />
+            Générer des étapes
+            <span>Bientôt</span>
+          </button>
+        </div>
         <textarea
+          id="goal-steps"
           value={stepsText}
           onChange={(event) => setStepsText(event.target.value)}
           placeholder={
@@ -521,7 +620,7 @@ export function GoalForm({
           }
           rows={4}
         />
-      </label>
+      </div>
       <div className="form-actions">
         <button
           type="button"

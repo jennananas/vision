@@ -22,7 +22,7 @@ interface GoalCardProps {
   onCollapse?: () => void;
 }
 
-const categoryClass: Record<Goal["category"], string> = {
+const categoryClass: Record<string, string> = {
   Voyage: "tag--blue",
   "Bien-être": "tag--sage",
   Apprentissage: "tag--rose",
@@ -143,7 +143,9 @@ export function GoalCard({
           </div>
         )}
         <div className="goal-image-overlay">
-          <span className={`category-tag ${categoryClass[goal.category]}`}>
+          <span
+            className={`category-tag ${categoryClass[goal.category] ?? "tag--rose"}`}
+          >
             {goal.category}
           </span>
           <div className="goal-menu-wrap">
