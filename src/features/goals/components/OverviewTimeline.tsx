@@ -73,6 +73,21 @@ export function OverviewTimeline({ goals }: OverviewTimelineProps) {
     >
       {months.map((month, index) => {
         const monthGoals = goalsByMonth[index];
+        const totalSteps = monthGoals.reduce(
+          (total, goal) => total + goal.steps.length,
+          0,
+        );
+        const completedSteps = monthGoals.reduce(
+          (total, goal) =>
+            total + goal.steps.filter((step) => step.completed).length,
+          0,
+        );
+        const monthStyle = {
+          "--month-progress":
+            totalSteps === 0
+              ? "0%"
+              : `${(completedSteps / totalSteps) * 100}%`,
+        } as CSSProperties;
         const isComplete =
           monthGoals.length > 0 && monthGoals.every(isGoalComplete);
         const goalNames = monthGoals.map((goal) => goal.title).join(", ");
@@ -92,6 +107,7 @@ export function OverviewTimeline({ goals }: OverviewTimelineProps) {
           <li
             className={classes}
             key={month.name}
+            style={monthStyle}
             aria-current={index === currentMonth ? "date" : undefined}
             aria-label={`${month.name}${goalNames ? ` : ${goalNames}` : ""}${isComplete ? ", réalisé" : ""}`}
           >
