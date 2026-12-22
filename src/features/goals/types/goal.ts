@@ -25,6 +25,7 @@ export interface Goal {
   category: GoalCategory;
   steps: GoalStep[];
   createdAt: string;
+  completedAt?: string;
   deadline?: string;
 }
 

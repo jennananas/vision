@@ -3,6 +3,7 @@ import { useRef, useState, type MouseEvent } from "react";
 import { ProgressBar } from "../../../components/ui/ProgressBar";
 import { StepList } from "./StepList";
 import type { Goal } from "../types/goal";
+import { GoalDoneStamp } from "./GoalDoneStamp";
 
 interface GoalCardProps {
   goal: Goal;
@@ -193,6 +194,9 @@ export function GoalCard({
           </footer>
         )}
       </div>
+      {onCollapse && goal.steps.length > 0 && completed === goal.steps.length && (
+        <GoalDoneStamp completedAt={goal.completedAt} />
+      )}
     </article>
   );
 }

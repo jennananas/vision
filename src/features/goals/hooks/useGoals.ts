@@ -5,8 +5,32 @@ import type { CreateGoalInput, Goal } from '../types/goal';
 
 const createId = () => globalThis.crypto?.randomUUID?.() ?? `goal-${Date.now()}-${Math.random()}`;
 
+function getCompletedAt(
+  steps: Goal["steps"],
+  previousSteps: Goal["steps"],
+  previousCompletedAt?: string,
+) {
+  const isComplete = steps.length > 0 && steps.every((step) => step.completed);
+  if (!isComplete) return undefined;
+  if (previousCompletedAt) return previousCompletedAt;
+
+  const wasComplete =
+    previousSteps.length > 0 && previousSteps.every((step) => step.completed);
+  return wasComplete ? undefined : new Date().toISOString();
+}
+
 export function useGoals() {
-  const [goals, setGoals] = useState<Goal[]>(() => goalStorage.load() ?? initialGoals);
+  const [goals, setGoals] = useState<Goal[]>(() => {
+    const storedGoals = goalStorage.load() ?? initialGoals;
+    const migrationDate = new Date().toISOString();
+    return storedGoals.map((goal) =>
+      !goal.completedAt &&
+      goal.steps.length > 0 &&
+      goal.steps.every((step) => step.completed)
+        ? { ...goal, completedAt: migrationDate }
+        : goal,
+    );
+  });
   const [storageError, setStorageError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -79,6 +103,7 @@ export function useGoals() {
           category: input.category,
           deadline: input.deadline,
           steps,
+          completedAt: getCompletedAt(steps, goal.steps, goal.completedAt),
         };
       }),
     );
@@ -86,16 +111,17 @@ export function useGoals() {
 
   function toggleStep(goalId: string, stepId: string) {
     setGoals((current) =>
-      current.map((goal) =>
-        goal.id !== goalId
-          ? goal
-          : {
-              ...goal,
-              steps: goal.steps.map((step) =>
-                step.id === stepId ? { ...step, completed: !step.completed } : step,
-              ),
-            },
-      ),
+      current.map((goal) => {
+        if (goal.id !== goalId) return goal;
+        const steps = goal.steps.map((step) =>
+          step.id === stepId ? { ...step, completed: !step.completed } : step,
+        );
+        return {
+          ...goal,
+          steps,
+          completedAt: getCompletedAt(steps, goal.steps, goal.completedAt),
+        };
+      }),
     );
   }
 

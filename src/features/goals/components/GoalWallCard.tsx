@@ -2,6 +2,7 @@ import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import type { Goal } from "../types/goal";
 import { GoalCard } from "./GoalCard";
+import { GoalDoneStamp } from "./GoalDoneStamp";
 
 interface GoalWallCardProps {
   goal: Goal;
@@ -55,6 +56,8 @@ export function GoalWallCard({
 }: GoalWallCardProps) {
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
   const completedSteps = goal.steps.filter((step) => step.completed).length;
+  const isComplete =
+    goal.steps.length > 0 && completedSteps === goal.steps.length;
   const hasImage = Boolean(goal.imageUrl) && failedImageUrl !== goal.imageUrl;
   const tilt = ["tilt-left", "tilt-right", "tilt-soft", "tilt-alt"][
     wallIndex % 4
@@ -62,7 +65,7 @@ export function GoalWallCard({
 
   return (
     <div
-      className={`goal-wall-item goal-wall-item--${tilt}${expanded ? " is-expanded" : ""}`}
+      className={`goal-wall-item goal-wall-item--${tilt}${expanded ? " is-expanded" : ""}${isComplete ? " is-done" : ""}`}
     >
       {expanded ? (
         <GoalCard
@@ -130,6 +133,7 @@ export function GoalWallCard({
               </span>
             </span>
           </span>
+          {isComplete && <GoalDoneStamp completedAt={goal.completedAt} />}
         </button>
       )}
     </div>
