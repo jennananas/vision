@@ -26,6 +26,7 @@ export interface Goal {
   steps: GoalStep[];
   createdAt: string;
   completedAt?: string;
+  isOnBoard?: boolean;
   deadline?: string;
 }
 

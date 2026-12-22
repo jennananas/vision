@@ -1,4 +1,11 @@
-import { CalendarDays, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import {
+  CalendarDays,
+  MoreHorizontal,
+  Pencil,
+  Pin,
+  PinOff,
+  Trash2,
+} from "lucide-react";
 import { useRef, useState, type MouseEvent } from "react";
 import { ProgressBar } from "../../../components/ui/ProgressBar";
 import { StepList } from "./StepList";
@@ -9,6 +16,8 @@ interface GoalCardProps {
   goal: Goal;
   onToggleStep: (goalId: string, stepId: string) => void;
   onDelete: (goalId: string) => void;
+  isOnBoard: boolean;
+  onToggleBoard: (goalId: string, isOnBoard: boolean) => void;
   onEdit: (goal: Goal, cropAspectRatio: number) => void;
   onCollapse?: () => void;
 }
@@ -48,6 +57,8 @@ export function GoalCard({
   goal,
   onToggleStep,
   onDelete,
+  isOnBoard,
+  onToggleBoard,
   onEdit,
   onCollapse,
 }: GoalCardProps) {
@@ -152,6 +163,15 @@ export function GoalCard({
                   }}
                 >
                   <Pencil size={14} /> Modifier
+                </button>
+                <button
+                  onClick={() => {
+                    onToggleBoard(goal.id, !isOnBoard);
+                    setMenuOpen(false);
+                  }}
+                >
+                  {isOnBoard ? <PinOff size={14} /> : <Pin size={14} />}
+                  {isOnBoard ? "Retirer du board" : "Ajouter au board"}
                 </button>
                 <button
                   onClick={() => {

@@ -51,6 +51,7 @@ export default function App() {
     updateGoal,
     toggleStep,
     deleteGoal,
+    setGoalOnBoard,
     resetGoals,
   } = useGoals();
   const today = new Date().toLocaleDateString("fr-FR", {
@@ -60,6 +61,8 @@ export default function App() {
           year: "numeric"});
   const { victories, addVictory } = useVictories();
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isPinGoalsOpen, setIsPinGoalsOpen] = useState(false);
+  const [selectedGoalIds, setSelectedGoalIds] = useState<string[]>([]);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const [cropAspectRatio, setCropAspectRatio] = useState(
     DEFAULT_CROP_ASPECT_RATIO,
@@ -113,6 +116,17 @@ export default function App() {
     return visible;
   }, [categoryFilter, filter, goals, page]);
 
+  const boardGoals = useMemo(
+    () => filteredGoals.filter((goal) => goal.isOnBoard !== false),
+    [filteredGoals],
+  );
+  const goalsToPin = useMemo(
+    () => filteredGoals.filter((goal) => goal.isOnBoard === false),
+    [filteredGoals],
+  );
+  const displayedGoals =
+    page === "home" && goalView === "wall" ? boardGoals : filteredGoals;
+
   function startWallQuoteEdit() {
     setWallQuoteDraft(wallQuote);
     setIsEditingWallQuote(true);
@@ -137,8 +151,17 @@ export default function App() {
     setIsEditingWallQuote(false);
   }
 
+  function handleGoalBoardToggle(goalId: string, isOnBoard: boolean) {
+    setGoalOnBoard(goalId, isOnBoard);
+    if (!isOnBoard) {
+      setExpandedWallGoalId((current) =>
+        current === goalId ? null : current,
+      );
+    }
+  }
+
   function renderWallCards(columnIndex: number) {
-    return filteredGoals.flatMap((goal, wallIndex) =>
+    return boardGoals.flatMap((goal, wallIndex) =>
       (wallIndex + 1) % 3 === columnIndex
         ? [
             <GoalWallCard
@@ -146,6 +169,7 @@ export default function App() {
               goal={goal}
               wallIndex={wallIndex}
               expanded={expandedWallGoalId === goal.id}
+              onToggleBoard={handleGoalBoardToggle}
               onToggleExpand={() =>
                 setExpandedWallGoalId((current) =>
                   current === goal.id ? null : goal.id,
@@ -181,6 +205,29 @@ export default function App() {
   function closeGoalForm() {
     setIsFormOpen(false);
     setEditingGoal(null);
+  }
+
+  function openPinGoalsPicker() {
+    setSelectedGoalIds([]);
+    setIsPinGoalsOpen(true);
+  }
+
+  function closePinGoalsPicker() {
+    setIsPinGoalsOpen(false);
+    setSelectedGoalIds([]);
+  }
+
+  function toggleGoalSelection(goalId: string) {
+    setSelectedGoalIds((current) =>
+      current.includes(goalId)
+        ? current.filter((id) => id !== goalId)
+        : [...current, goalId],
+    );
+  }
+
+  function pinSelectedGoals() {
+    selectedGoalIds.forEach((goalId) => setGoalOnBoard(goalId, true));
+    closePinGoalsPicker();
   }
 
   function handleSaveGoal(input: CreateGoalInput) {
@@ -374,8 +421,8 @@ export default function App() {
                 </div>
                 <div className="filter-tools">
                   <span className="goal-count">
-                    {filteredGoals.length}{" "}
-                    {filteredGoals.length > 1 ? "objectifs" : "objectif"}
+                    {displayedGoals.length}{" "}
+                    {displayedGoals.length > 1 ? "objectifs" : "objectif"}
                   </span>
                   {page === "home" && (
                     <div className="goal-view-tabs" role="group" aria-label="Affichage des objectifs">
@@ -411,7 +458,7 @@ export default function App() {
                 </div>
               </div>
 
-              {filteredGoals.length > 0 ? (
+              {displayedGoals.length > 0 ? (
                 page === "home" && goalView === "wall" ? (
                   <div className="goal-wall">
                     <div className="goal-wall-column">
@@ -491,7 +538,7 @@ export default function App() {
                       <button
                         className="goal-wall-add"
                         type="button"
-                        onClick={openNewGoalForm}
+                        onClick={openPinGoalsPicker}
                       >
                         <Plus size={24} />
                         <strong>Épingler un objectif</strong>
@@ -509,6 +556,8 @@ export default function App() {
                         goal={goal}
                         onToggleStep={toggleStep}
                         onDelete={deleteGoal}
+                        isOnBoard={goal.isOnBoard !== false}
+                        onToggleBoard={handleGoalBoardToggle}
                         onEdit={(goal, imageAspectRatio) => {
                           setEditingGoal(goal);
                           setCropAspectRatio(imageAspectRatio);
@@ -522,13 +571,25 @@ export default function App() {
                 <div className="empty-state">
                   <span>✿</span>
                   <h3>Tout commence par une intention.</h3>
-                  <p>Aucun objectif dans cette vue pour le moment.</p>
+                  <p>
+                    {page === "home" && goalView === "wall"
+                      ? "Aucun objectif sur le board. Tu peux en ajouter depuis la grille."
+                      : "Aucun objectif dans cette vue pour le moment."}
+                  </p>
                   {page === "home" && (
                     <button
                       className="button button--primary"
                       onClick={openNewGoalForm}
                     >
                       Créer un objectif <ArrowUpRight size={16} />
+                    </button>
+                  )}
+                  {page === "home" && goalView === "wall" && (
+                    <button
+                      className="button button--ghost"
+                      onClick={openPinGoalsPicker}
+                    >
+                      Épingler un objectif
                     </button>
                   )}
                 </div>
@@ -575,6 +636,52 @@ export default function App() {
             onSubmit={handleSaveGoal}
             onCancel={closeGoalForm}
           />
+        </Modal>
+      )}
+      {isPinGoalsOpen && (
+        <Modal
+          title="Épingler des objectifs"
+          onClose={closePinGoalsPicker}
+        >
+          <div className="goal-pin-picker">
+            {goalsToPin.length > 0 ? (
+              <div className="goal-pin-list">
+                {goalsToPin.map((goal) => (
+                  <label className="goal-pin-option" key={goal.id}>
+                    <input
+                      type="checkbox"
+                      checked={selectedGoalIds.includes(goal.id)}
+                      onChange={() => toggleGoalSelection(goal.id)}
+                    />
+                    <span>
+                      <strong>{goal.title}</strong>
+                      <small>{goal.category}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <p className="goal-pin-empty">
+                Aucun objectif à épingler dans cette vue.
+              </p>
+            )}
+            <div className="form-actions">
+              <button
+                className="button button--ghost"
+                onClick={closePinGoalsPicker}
+              >
+                Annuler
+              </button>
+              <button
+                className="button button--primary"
+                disabled={selectedGoalIds.length === 0}
+                onClick={pinSelectedGoals}
+              >
+                Épingler {selectedGoalIds.length} objectif
+                {selectedGoalIds.length === 1 ? "" : "s"}
+              </button>
+            </div>
+          </div>
         </Modal>
       )}
       {isResetOpen && (

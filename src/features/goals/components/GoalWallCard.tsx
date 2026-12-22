@@ -9,6 +9,7 @@ interface GoalWallCardProps {
   wallIndex: number;
   expanded: boolean;
   onToggleExpand: () => void;
+  onToggleBoard: (goalId: string, isOnBoard: boolean) => void;
   onToggleStep: (goalId: string, stepId: string) => void;
   onDelete: (goalId: string) => void;
   onEdit: (goal: Goal, cropAspectRatio: number) => void;
@@ -50,6 +51,7 @@ export function GoalWallCard({
   wallIndex,
   expanded,
   onToggleExpand,
+  onToggleBoard,
   onToggleStep,
   onDelete,
   onEdit,
@@ -72,6 +74,8 @@ export function GoalWallCard({
           goal={goal}
           onToggleStep={onToggleStep}
           onDelete={onDelete}
+          isOnBoard={goal.isOnBoard !== false}
+          onToggleBoard={onToggleBoard}
           onEdit={onEdit}
           onCollapse={onToggleExpand}
         />

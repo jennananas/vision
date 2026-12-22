@@ -69,6 +69,7 @@ export function useGoals() {
       category: input.category,
       deadline: input.deadline,
       createdAt: new Date().toISOString(),
+      isOnBoard: true,
       steps: input.steps
         .map((title) => title.trim())
         .filter(Boolean)
@@ -129,6 +130,14 @@ export function useGoals() {
     setGoals((current) => current.filter((goal) => goal.id !== goalId));
   }
 
+  function setGoalOnBoard(goalId: string, isOnBoard: boolean) {
+    setGoals((current) =>
+      current.map((goal) =>
+        goal.id === goalId ? { ...goal, isOnBoard } : goal,
+      ),
+    );
+  }
+
   function resetGoals() {
     setGoals([]);
   }
@@ -141,6 +150,7 @@ export function useGoals() {
     updateGoal,
     toggleStep,
     deleteGoal,
+    setGoalOnBoard,
     resetGoals,
   };
 }
