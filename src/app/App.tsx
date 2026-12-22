@@ -33,6 +33,8 @@ type Page = "home" | "archive" | "victories" | "bilan" | "year";
 const DEFAULT_CROP_ASPECT_RATIO = 0.72;
 
 export default function App() {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [username, setUsername] = useState("Jen");
   const {
     goals,
     stats,
@@ -43,6 +45,11 @@ export default function App() {
     deleteGoal,
     resetGoals,
   } = useGoals();
+  const today = new Date().toLocaleDateString("fr-FR", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric"});
   const { victories, addVictory } = useVictories();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
@@ -107,7 +114,7 @@ export default function App() {
     }
     closeGoalForm();
   }
-
+  
   return (
     <div className="app-shell">
       <Sidebar
@@ -119,14 +126,6 @@ export default function App() {
         }}
       />
       <main className="main-content">
-        <header className="topbar">
-          <div className="eyebrow">
-            <span className="eyebrow-line" /> TON ESPACE, TON ÉLAN
-          </div>
-          <button className="avatar" aria-label="Profil">
-            M
-          </button>
-        </header>
         {storageError && (
           <p className="storage-error" role="alert">
             {storageError}
@@ -143,38 +142,17 @@ export default function App() {
           <>
             <section className="welcome-section">
               <div>
-                <p className="date-label">LUNDI · UNE NOUVELLE PAGE À ÉCRIRE</p>
+                <p className="date-label">{today.toUpperCase()}</p>
                 <h1>
-                  Bonjour, rêveuse <span className="heading-heart">♡</span>
+                  Bonjour, {username}
                 </h1>
-                <p className="welcome-subtitle">
-                  Chaque petit pas te rapproche de ce qui compte.{" "}
-                  <Sparkles size={16} />
-                </p>
+          
               </div>
               <div className="welcome-stamp" aria-hidden="true">
-                <span>dream</span>
-                <Heart size={20} />
-                <span>big</span>
+              <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="100" height="100" viewBox="0 0 100 100">
+<circle cx="78" cy="14" r="1" fill="#f1bc19"></circle><circle cx="50" cy="50" r="38" fill="#f9dbd2"></circle><circle cx="84" cy="16" r="4" fill="#f1bc19"></circle><circle cx="14" cy="26" r="2" fill="#ee3e54"></circle><circle cx="78" cy="77" r="2" fill="#fbcd59"></circle><circle cx="17" cy="78" r="4" fill="#fbcd59"></circle><circle cx="24" cy="83" r="2" fill="#ee3e54"></circle><circle cx="64.483" cy="78.517" r="2.483" fill="#fff"></circle><circle cx="16" cy="48" r="1" fill="#fff"></circle><circle cx="86" cy="31" r="1" fill="#f1bc19"></circle><circle cx="84" cy="45" r="2" fill="#fff"></circle><circle cx="37" cy="68.525" r="3.25" fill="#fff"></circle><circle cx="63" cy="68.525" r="3.25" fill="#fff"></circle><circle cx="37" cy="68.525" r="3.25" fill="none" stroke="#472b29" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.4"></circle><path fill="#f5e690" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M33.75,68.525c0-4.631,2.6-10.034,4.55-12.35c1.138,0,1.95,0,1.95,0v12.35H33.75z"></path><circle cx="63" cy="68.525" r="3.25" fill="none" stroke="#472b29" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.4"></circle><path fill="#f5e690" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M66.25,68.525c0-4.631-2.6-10.035-4.55-12.35c-1.137,0-1.95,0-1.95,0v12.35H66.25z"></path><path fill="none" stroke="#472b29" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.4" d="M33.75,68.525 c0-4.631,2.6-10.034,4.55-12.35c1.138,0,1.95,0,1.95,0v12.35H33.75z"></path><path fill="none" stroke="#472b29" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.4" d="M66.25,68.525 c0-4.631-2.6-10.035-4.55-12.35c-1.137,0-1.95,0-1.95,0v12.35H66.25z"></path><path fill="#f5e690" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M59.687,77.625c1.663-2.907,2.663-6.57,2.663-10.562c0-9.424-5.53-17.37-12.35-17.37s-12.35,7.946-12.35,17.37 c0,3.992,1,7.656,2.663,10.562H59.687z"></path><ellipse cx="34.409" cy="38.93" fill="#836f61" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" rx="11.375" ry="6.102" transform="rotate(-67.04 34.409 38.93)"></ellipse><ellipse cx="65.59" cy="38.934" fill="#836f61" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" rx="6.102" ry="11.375" transform="rotate(-22.96 65.588 38.932)"></ellipse><ellipse cx="34.409" cy="38.93" fill="none" stroke="#472b29" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.4" rx="11.375" ry="6.102" transform="rotate(-67.04 34.409 38.93)"></ellipse><path fill="none" stroke="#472b29" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.4" d="M59.687,77.625 c1.663-2.907,2.663-6.57,2.663-10.562c0-9.424-5.53-17.37-12.35-17.37s-12.35,7.946-12.35,17.37c0,3.992,1,7.656,2.663,10.562 H59.687z"></path><ellipse cx="65.59" cy="38.934" fill="none" stroke="#472b29" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.4" rx="6.102" ry="11.375" transform="rotate(-22.96 65.588 38.932)"></ellipse><path fill="#f5e690" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M66.646,42.061c0.583-1.488,0.904-3.08,0.904-4.736c0-8.257-7.857-14.95-17.55-14.95s-17.55,6.693-17.55,14.95 c0,1.656,0.321,3.247,0.904,4.737c-1.405,1.592-2.204,3.409-2.204,5.338c0,6.282,8.44,11.375,18.85,11.375S68.85,53.682,68.85,47.4 C68.85,45.47,68.051,43.653,66.646,42.061z"></path><path fill="#fff" d="M63.325,44.439C63.325,38.156,57.359,31.8,50,31.8s-13.325,6.356-13.325,12.639 S42.641,54.55,50,54.55S63.325,50.721,63.325,44.439z"></path><path fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M63.325,44.439C63.325,38.156,57.359,31.8,50,31.8s-13.325,6.356-13.325,12.639S42.641,54.55,50,54.55 S63.325,50.721,63.325,44.439z"></path><path fill="none" stroke="#472b29" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.4" d="M66.646,42.061 c0.583-1.488,0.904-3.08,0.904-4.736c0-8.257-7.857-14.95-17.55-14.95s-17.55,6.693-17.55,14.95c0,1.656,0.321,3.247,0.904,4.737 c-1.405,1.592-2.204,3.409-2.204,5.338c0,6.282,8.44,11.375,18.85,11.375S68.85,53.682,68.85,47.4 C68.85,45.47,68.051,43.653,66.646,42.061z"></path><path fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M60.041,28.684c2.777,2.178,4.509,5.246,4.509,8.641"></path><path fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M55.012,26.106c1.225,0.37,2.373,0.872,3.418,1.485"></path><path fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M50,25.375c0.938,0,1.855,0.073,2.744,0.213"></path><circle cx="46.75" cy="41.55" r="1.3" fill="#836f61" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5"></circle><circle cx="53.25" cy="41.55" r="1.3" fill="#836f61" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5"></circle><path fill="#f5e690" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M59.619,77.625c0.593,0,1.152-0.306,1.439-0.816c0.709-1.26,1.129-2.799,1.129-4.465c0-4.263-2.728-7.719-6.094-7.719 c-3.366,0-6.094,3.455-6.094,7.719c0,1.666,0.419,3.204,1.129,4.465c0.287,0.511,0.846,0.816,1.439,0.816H59.619z"></path><path fill="#f5e690" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M47.397,77.625c0.601,0,1.167-0.306,1.459-0.816c0.719-1.26,1.144-2.8,1.144-4.465c0-4.263-2.764-7.719-6.175-7.719 c-3.411,0-6.175,3.455-6.175,7.719c0,1.666,0.425,3.204,1.144,4.465c0.291,0.511,0.857,0.816,1.459,0.816H47.397z"></path><path fill="#836f61" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M51.625,44.475c0-0.718-0.907-1.625-1.625-1.625s-1.625,0.907-1.625,1.625c0,0.718,0.907,0.975,1.625,0.975 S51.625,45.193,51.625,44.475z"></path><circle cx="46.75" cy="41.55" r="1.3" fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5"></circle><circle cx="53.25" cy="41.55" r="1.3" fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5"></circle><path fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M51.625,44.475c0-0.718-0.907-1.625-1.625-1.625s-1.625,0.907-1.625,1.625c0,0.718,0.907,0.975,1.625,0.975 S51.625,45.193,51.625,44.475z"></path><line x1="51.95" x2="51.95" y1="58.775" y2="64.625" fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.4"></line><circle cx="51.95" cy="65.275" r=".975" fill="#f5905f"></circle><circle cx="51.95" cy="65.275" r=".975" fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5"></circle><g><path fill="#f27e97" d="M53.9,46.614v1.761c0,1.079-0.871,1.95-1.95,1.95c-1.079,0-1.95-0.871-1.95-1.95v-1.209 L53.9,46.614z"></path></g><path fill="none" stroke="#472b29" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.4" d="M59.619,77.625 c0.593,0,1.152-0.306,1.439-0.816c0.709-1.26,1.129-2.799,1.129-4.465c0-4.263-2.728-7.719-6.094-7.719 c-3.366,0-6.094,3.455-6.094,7.719c0,1.666,0.419,3.204,1.129,4.465c0.287,0.511,0.846,0.816,1.439,0.816H59.619z"></path><path fill="none" stroke="#472b29" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.4" d="M47.397,77.625 c0.601,0,1.167-0.306,1.459-0.816c0.719-1.26,1.144-2.8,1.144-4.465c0-4.263-2.764-7.719-6.175-7.719 c-3.411,0-6.175,3.455-6.175,7.719c0,1.666,0.425,3.204,1.144,4.465c0.291,0.511,0.857,0.816,1.459,0.816H47.397z"></path><line x1="46.101" x2="55.202" y1="47.618" y2="46.337" fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5"></line><path fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5" d="M53.9,46.614v1.762c0,1.077-0.873,1.95-1.95,1.95h0c-1.077,0-1.95-0.873-1.95-1.95v-1.229"></path><line x1="51.95" x2="51.95" y1="46.795" y2="48.469" fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5"></line><line x1="48.05" x2="48.05" y1="58.715" y2="62.605" fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width="1.4"></line><g><circle cx="48.05" cy="63.325" r=".975" fill="#f5905f"></circle></g><g><circle cx="48.05" cy="63.325" r=".975" fill="none" stroke="#472b29" stroke-linecap="round" stroke-linejoin="round" stroke-miterlimit="10" stroke-width=".5"></circle></g>
+</svg>
               </div>
-            </section>
-
-            <section className="hero-banner">
-              <img
-                src="https://images.unsplash.com/photo-1490750967868-88aa4486c946?w=1800&q=90"
-                alt="Bouquet de fleurs roses"
-              />
-              <div className="hero-copy">
-                <span className="hero-kicker">A LITTLE REMINDER</span>
-                <p>
-                  Big dreams.
-                  <br />
-                  Gentle steps.
-                </p>
-                <span className="hero-underline" />
-              </div>
-              <span className="hero-deco hero-deco--one">✳</span>
-              <span className="hero-deco hero-deco--two">♡</span>
             </section>
 
             <section
