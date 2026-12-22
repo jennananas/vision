@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import {
   ArrowUpRight,
   ArrowUp,
@@ -25,6 +25,12 @@ import { VictoriesPage } from "../features/victories/components/VictoriesPage";
 import { YearInPixelsPage } from "../features/year-in-pixels/components/YearInPixelsPage";
 import { useGoals } from "../features/goals/hooks/useGoals";
 import { useVictories } from "../features/victories/hooks/useVictories";
+import { useUserDocument } from "../hooks/useUserDocument";
+import { useAuthSession } from "../features/auth/hooks/useAuthSession";
+import { useProfile } from "../features/auth/hooks/useProfile";
+import { SignInPage } from "../features/auth/components/SignInPage";
+import { ProfileSettings } from "../features/auth/components/ProfileSettings";
+import { isSupabaseConfigured } from "../lib/supabase";
 import {
   goalCategories,
   BOARD_YEAR,
@@ -44,7 +50,6 @@ type GoalSortBy = (typeof goalSortOptions)[number]["value"];
 type SortDirection = "asc" | "desc";
 const DEFAULT_CROP_ASPECT_RATIO = 2.4;
 const DEFAULT_WALL_QUOTE = "Un petit pas chaque jour, et l'année est à moi.";
-const WALL_QUOTE_STORAGE_KEY = "petal-vision-board-wall-quote-v1";
 const MONTH_NAMES = [
   "Janvier",
   "Février",
@@ -105,25 +110,70 @@ function findUpcomingDeadline(goals: Goal[]) {
 }
 
 export default function App() {
-  const [username] = useState("Jen");
+  const { session, isLoading, error, signOut } = useAuthSession();
+  if (!isSupabaseConfigured) return <SignInPage />;
+  if (isLoading) {
+    return (
+      <main className="auth-page">
+        <p role="status">Chargement de ton espace…</p>
+      </main>
+    );
+  }
+  if (!session) return <SignInPage initialError={error} />;
+
+  return (
+    <AuthenticatedApp
+      userId={session.user.id}
+      email={session.user.email ?? ""}
+      onSignOut={() => void signOut()}
+    />
+  );
+}
+
+interface AuthenticatedAppProps {
+  userId: string;
+  email: string;
+  onSignOut: () => void;
+}
+
+function AuthenticatedApp({ userId, email, onSignOut }: AuthenticatedAppProps) {
+  const {
+    profile,
+    isLoading: isProfileLoading,
+    error: profileError,
+    saveUsername,
+    uploadAvatar,
+  } = useProfile(userId, email);
   const {
     goals,
     stats,
     storageError,
+    isLoading: areGoalsLoading,
     addGoal,
     updateGoal,
     toggleStep,
     deleteGoal,
     setGoalOnBoard,
     resetGoals,
-  } = useGoals();
+  } = useGoals(userId);
   const today = new Date().toLocaleDateString("fr-FR", {
           weekday: "long",
           day: "numeric",
           month: "long",
           year: "numeric"});
   const upcomingDeadline = findUpcomingDeadline(goals);
-  const { victories, addVictory } = useVictories();
+  const {
+    victories,
+    addVictory,
+    error: victoriesError,
+    isLoading: areVictoriesLoading,
+  } = useVictories(userId);
+  const {
+    data: wallQuote,
+    setData: setWallQuote,
+    error: wallQuoteError,
+    isLoading: isWallQuoteLoading,
+  } = useUserDocument(userId, "wall_quote", DEFAULT_WALL_QUOTE);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isPinGoalsOpen, setIsPinGoalsOpen] = useState(false);
   const [selectedGoalIds, setSelectedGoalIds] = useState<string[]>([]);
@@ -143,26 +193,15 @@ export default function App() {
   const [expandedWallGoalId, setExpandedWallGoalId] = useState<string | null>(
     null,
   );
-  const [wallQuote, setWallQuote] = useState(DEFAULT_WALL_QUOTE);
   const [wallQuoteDraft, setWallQuoteDraft] = useState("");
   const [isEditingWallQuote, setIsEditingWallQuote] = useState(false);
-  const [wallQuoteError, setWallQuoteError] = useState<string | null>(null);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const persistenceError = storageError ?? victoriesError ?? wallQuoteError;
 
   const availableCategories = useMemo(
     () => [...new Set([...goalCategories, ...goals.map((goal) => goal.category)])],
     [goals],
   );
-
-  useEffect(() => {
-    try {
-      const savedQuote = localStorage.getItem(WALL_QUOTE_STORAGE_KEY);
-      if (savedQuote !== null) setWallQuote(savedQuote);
-    } catch {
-      setWallQuoteError(
-        "Impossible de lire la citation enregistrée sur cet appareil.",
-      );
-    }
-  }, []);
 
   const filteredGoals = useMemo(() => {
     let visible =
@@ -231,16 +270,8 @@ export default function App() {
 
   function saveWallQuote() {
     const nextQuote = wallQuoteDraft.trim();
-    try {
-      localStorage.setItem(WALL_QUOTE_STORAGE_KEY, nextQuote);
-      setWallQuote(nextQuote);
-      setWallQuoteError(null);
-      setIsEditingWallQuote(false);
-    } catch {
-      setWallQuoteError(
-        "Impossible d'enregistrer la citation sur cet appareil.",
-      );
-    }
+    setWallQuote(nextQuote);
+    setIsEditingWallQuote(false);
   }
 
   function cancelWallQuoteEdit() {
@@ -336,6 +367,33 @@ export default function App() {
     closeGoalForm();
   }
   
+  if (
+    isProfileLoading ||
+    areGoalsLoading ||
+    areVictoriesLoading ||
+    isWallQuoteLoading
+  ) {
+    return (
+      <main className="auth-page">
+        <p role="status">Chargement de tes données…</p>
+      </main>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <main className="auth-page">
+        <section className="auth-card">
+          <h1>Impossible d’ouvrir ton profil</h1>
+          <p className="storage-error" role="alert">
+            {profileError ?? "Le profil utilisateur est indisponible."}
+          </p>
+          <button type="button" onClick={onSignOut}>Se déconnecter</button>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <TooltipProvider>
       <SidebarProvider
@@ -349,6 +407,7 @@ export default function App() {
       >
         <Sidebar
           active={page}
+          onOpenProfile={() => setIsProfileOpen(true)}
           onNavigate={(nextPage) => {
             setPage(nextPage);
             setFilter("all");
@@ -361,20 +420,16 @@ export default function App() {
             aria-label="Ouvrir la navigation"
             title="Ouvrir la navigation"
           />
-        {storageError && (
+        <div hidden={page !== "pixels"}>
+          <YearInPixelsPage userId={userId} />
+        </div>
+        {persistenceError && (
           <p className="storage-error" role="alert">
-            {storageError}
-          </p>
-        )}
-        {wallQuoteError && (
-          <p className="storage-error" role="alert">
-            {wallQuoteError}
+            {persistenceError}
           </p>
         )}
 
-        {page === "pixels" ? (
-          <YearInPixelsPage />
-        ) : page === "bilan" ? (
+        {page === "pixels" ? null : page === "bilan" ? (
           <BilanPage goals={goals} victories={victories} />
         ) : page === "victories" ? (
           <VictoriesPage victories={victories} addVictory={addVictory} />
@@ -384,7 +439,7 @@ export default function App() {
               <div>
                 <p className="date-label">{today.toUpperCase()}</p>
                 <h1>
-                  Bonjour, {username}
+                  Bonjour, {profile.username}
                 </h1>
           
               </div>
@@ -829,6 +884,21 @@ export default function App() {
               </button>
             </div>
           </div>
+        </Modal>
+      )}
+      {isProfileOpen && (
+        <Modal
+          title="Profil et paramètres"
+          onClose={() => setIsProfileOpen(false)}
+        >
+          <ProfileSettings
+            email={email}
+            profile={profile}
+            error={profileError}
+            onSaveUsername={saveUsername}
+            onUploadAvatar={uploadAvatar}
+            onSignOut={onSignOut}
+          />
         </Modal>
       )}
       </SidebarProvider>

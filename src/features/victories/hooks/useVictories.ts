@@ -1,19 +1,15 @@
-import { useEffect, useState } from "react";
-import { victoryStorage } from "../services/victoryStorage";
+import { useUserDocument } from "../../../hooks/useUserDocument";
 import type { Victory } from "../types/victory";
+
+const EMPTY_VICTORIES: Victory[] = [];
 
 const createId = () =>
   globalThis.crypto?.randomUUID?.() ??
   `victory-${Date.now()}-${Math.random()}`;
 
-export function useVictories() {
-  const [victories, setVictories] = useState<Victory[]>(
-    () => victoryStorage.load() ?? [],
-  );
-
-  useEffect(() => {
-    victoryStorage.save(victories);
-  }, [victories]);
+export function useVictories(userId: string) {
+  const { data: victories, setData: setVictories, error, isLoading } =
+    useUserDocument<Victory[]>(userId, "victories", EMPTY_VICTORIES);
 
   function addVictory(text: string) {
     const victory: Victory = {
@@ -24,5 +20,5 @@ export function useVictories() {
     setVictories((current) => [...current, victory]);
   }
 
-  return { victories, addVictory };
+  return { victories, addVictory, error, isLoading };
 }

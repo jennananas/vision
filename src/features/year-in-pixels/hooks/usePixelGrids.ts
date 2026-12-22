@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
+import { useUserDocument } from "../../../hooks/useUserDocument";
 import {
+  createPixelGridTemplates,
   isPixelGridTemplateId,
-  pixelGridStorage,
 } from "../services/pixelGridStorage";
 import type {
   CreatePixelGridInput,
@@ -13,19 +14,23 @@ const createId = () =>
   globalThis.crypto?.randomUUID?.() ??
   `pixel-grid-${Date.now()}-${Math.random()}`;
 
-export function usePixelGrids() {
-  const [initialState] = useState(() => pixelGridStorage.load());
-  const [grids, setGrids] = useState(initialState.grids);
-  const [deletedTemplateIds, setDeletedTemplateIds] = useState(
-    initialState.deletedTemplateIds,
-  );
-  const [storageError, setStorageError] = useState(initialState.error);
-  const [hasChanged, setHasChanged] = useState(false);
+interface PixelGridDocument {
+  grids: PixelGrid[];
+  deletedTemplateIds: string[];
+}
 
-  useEffect(() => {
-    if (initialState.error && !hasChanged) return;
-    setStorageError(pixelGridStorage.save(grids, deletedTemplateIds));
-  }, [deletedTemplateIds, grids, hasChanged, initialState.error]);
+export function usePixelGrids(userId: string) {
+  const initialState = useMemo<PixelGridDocument>(
+    () => ({ grids: createPixelGridTemplates(), deletedTemplateIds: [] }),
+    [],
+  );
+  const {
+    data,
+    setData,
+    error: storageError,
+    isLoading,
+  } = useUserDocument<PixelGridDocument>(userId, "pixel_grids", initialState);
+  const { grids } = data;
 
   function addGrid(input: CreatePixelGridInput) {
     const grid: PixelGrid = {
@@ -36,15 +41,14 @@ export function usePixelGrids() {
       legend: input.legend,
       days: {},
     };
-    setHasChanged(true);
-    setGrids((current) => [grid, ...current]);
+    setData((current) => ({ ...current, grids: [grid, ...current.grids] }));
     return grid;
   }
 
   function paintDay(gridId: string, date: string, legendId: string | null) {
-    setHasChanged(true);
-    setGrids((current) =>
-      current.map((grid) => {
+    setData((current) => ({
+      ...current,
+      grids: current.grids.map((grid) => {
         if (grid.id !== gridId) return grid;
 
         const days = { ...grid.days };
@@ -55,40 +59,42 @@ export function usePixelGrids() {
         }
         return { ...grid, days };
       }),
-    );
+    }));
   }
 
   function resetGrid(gridId: string) {
-    setHasChanged(true);
-    setGrids((current) =>
-      current.map((grid) =>
+    setData((current) => ({
+      ...current,
+      grids: current.grids.map((grid) =>
         grid.id === gridId ? { ...grid, days: {} } : grid,
       ),
-    );
+    }));
   }
 
   function updateLegend(gridId: string, legend: PixelGridLegendItem[]) {
-    setHasChanged(true);
-    setGrids((current) =>
-      current.map((grid) =>
+    setData((current) => ({
+      ...current,
+      grids: current.grids.map((grid) =>
         grid.id === gridId ? { ...grid, legend } : grid,
       ),
-    );
+    }));
   }
 
   function deleteGrid(gridId: string) {
-    setHasChanged(true);
-    setGrids((current) => current.filter((grid) => grid.id !== gridId));
-    if (isPixelGridTemplateId(gridId)) {
-      setDeletedTemplateIds((current) =>
-        current.includes(gridId) ? current : [...current, gridId],
-      );
-    }
+    setData((current) => ({
+      grids: current.grids.filter((grid) => grid.id !== gridId),
+      deletedTemplateIds: isPixelGridTemplateId(gridId)
+        ? current.deletedTemplateIds.includes(gridId)
+          ? current.deletedTemplateIds
+          : [...current.deletedTemplateIds, gridId]
+        : current.deletedTemplateIds,
+    }));
   }
 
   return {
     grids,
     storageError,
+    isLoading,
     addGrid,
     paintDay,
     resetGrid,

@@ -27,6 +27,7 @@ type Page = "home" | "archive" | "victories" | "bilan" | "pixels";
 interface SidebarProps {
   active: Page;
   onNavigate: (page: Page) => void;
+  onOpenProfile: () => void;
 }
 
 const navigationItems = [
@@ -37,7 +38,7 @@ const navigationItems = [
   { page: "bilan", label: "Bilan", icon: CalendarDays },
 ] satisfies { page: Page; label: string; icon: typeof House }[];
 
-export function Sidebar({ active, onNavigate }: SidebarProps) {
+export function Sidebar({ active, onNavigate, onOpenProfile }: SidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar();
 
   function navigate(page: Page) {
@@ -98,9 +99,12 @@ export function Sidebar({ active, onNavigate }: SidebarProps) {
         </div>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Paramètres (à venir)" aria-disabled="true">
+            <SidebarMenuButton
+              tooltip="Profil et paramètres"
+              onClick={onOpenProfile}
+            >
               <Settings />
-              <span>Paramètres</span>
+              <span>Profil et paramètres</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

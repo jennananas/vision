@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { initialGoals } from '../data/initialGoals';
-import { goalStorage } from '../services/goalStorage';
 import type { CreateGoalInput, Goal } from '../types/goal';
+import { useUserDocument } from '../../../hooks/useUserDocument';
 
 const createId = () => globalThis.crypto?.randomUUID?.() ?? `goal-${Date.now()}-${Math.random()}`;
 
@@ -19,32 +19,23 @@ function getCompletedAt(
   return wasComplete ? undefined : new Date().toISOString();
 }
 
-export function useGoals() {
-  const [goals, setGoals] = useState<Goal[]>(() => {
-    const storedGoals = goalStorage.load() ?? initialGoals;
+export function useGoals(userId: string) {
+  const defaultGoals = useMemo(() => {
     const migrationDate = new Date().toISOString();
-    return storedGoals.map((goal) =>
+    return initialGoals.map((goal) =>
       !goal.completedAt &&
       goal.steps.length > 0 &&
       goal.steps.every((step) => step.completed)
         ? { ...goal, completedAt: migrationDate }
         : goal,
     );
-  });
-  const [storageError, setStorageError] = useState<string | null>(null);
-
-  useEffect(() => {
-    try {
-      goalStorage.save(goals);
-      setStorageError(null);
-    } catch (error) {
-      setStorageError(
-        error instanceof DOMException && error.name === 'QuotaExceededError'
-          ? "L’espace local est saturé. Retire une image ou supprime un objectif puis réessaie."
-          : "Impossible d’enregistrer les objectifs sur cet appareil.",
-      );
-    }
-  }, [goals]);
+  }, []);
+  const {
+    data: goals,
+    setData: setGoals,
+    error: storageError,
+    isLoading,
+  } = useUserDocument<Goal[]>(userId, "goals", defaultGoals);
 
   const stats = useMemo(() => {
     const totalSteps = goals.reduce((sum, goal) => sum + goal.steps.length, 0);
@@ -146,6 +137,7 @@ export function useGoals() {
     goals,
     stats,
     storageError,
+    isLoading,
     addGoal,
     updateGoal,
     toggleStep,

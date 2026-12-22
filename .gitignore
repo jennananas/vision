@@ -10,6 +10,7 @@ inspo/
 # Fichiers d'environnement
 .env
 .env.*
+!.env.example
 
 # Logs
 *.log

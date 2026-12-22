@@ -5,7 +5,6 @@ import type {
   PixelGrid,
   PixelGridLegendItem,
 } from "../types/pixelGrid";
-import { pixelPaletteStorage } from "../services/pixelPaletteStorage";
 import type { PixelPalette } from "../types/pixelPalette";
 
 const palettes = [
@@ -67,16 +66,18 @@ function getPaletteColors(
 interface PixelGridFormProps {
   onSubmit: (input: CreatePixelGridInput) => void;
   onCancel: () => void;
+  savedPalettes: PixelPalette[];
+  paletteStorageError: string | null;
+  onSavePalette: (palette: PixelPalette) => void;
 }
 
-export function PixelGridForm({ onSubmit, onCancel }: PixelGridFormProps) {
-  const [paletteStorageResult] = useState(pixelPaletteStorage.load);
-  const [savedPalettes, setSavedPalettes] = useState(
-    paletteStorageResult.palettes,
-  );
-  const [paletteStorageError, setPaletteStorageError] = useState(
-    paletteStorageResult.error,
-  );
+export function PixelGridForm({
+  onSubmit,
+  onCancel,
+  savedPalettes,
+  paletteStorageError,
+  onSavePalette,
+}: PixelGridFormProps) {
   const [name, setName] = useState("");
   const [type, setType] = useState<PixelGrid["type"]>("scale");
   const [levelCount, setLevelCount] = useState(4);
@@ -89,7 +90,7 @@ export function PixelGridForm({ onSubmit, onCancel }: PixelGridFormProps) {
   ]);
   const [paletteId, setPaletteId] = useState<string>("rosewood");
   const [levelColors, setLevelColors] = useState(() =>
-    getPaletteColors("rosewood", 4, paletteStorageResult.palettes),
+    getPaletteColors("rosewood", 4, savedPalettes),
   );
   const [error, setError] = useState<string | null>(null);
   const [isNamingPalette, setIsNamingPalette] = useState(false);
@@ -173,15 +174,7 @@ export function PixelGridForm({ onSubmit, onCancel }: PixelGridFormProps) {
       name: trimmedName,
       colors: legend.map((item) => item.color),
     };
-    const nextPalettes = [...savedPalettes, newPalette];
-    const storageError = pixelPaletteStorage.save(nextPalettes);
-    if (storageError) {
-      setPaletteStorageError(storageError);
-      return;
-    }
-
-    setSavedPalettes(nextPalettes);
-    setPaletteStorageError(null);
+    onSavePalette(newPalette);
     setPaletteId(newPalette.id);
     setLevelColors(newPalette.colors);
     setPaletteName("");

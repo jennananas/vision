@@ -10,7 +10,7 @@ const TEMPLATE_IDS = new Set([
 
 const currentYear = () => new Date().getFullYear();
 
-const createTemplates = (): PixelGrid[] => [
+export const createPixelGridTemplates = (): PixelGrid[] => [
   {
     id: "mood-template",
     name: "Humeur",
@@ -120,7 +120,7 @@ export const pixelGridStorage = {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw === null) {
-        return { grids: createTemplates(), deletedTemplateIds: [], error: null };
+        return { grids: createPixelGridTemplates(), deletedTemplateIds: [], error: null };
       }
 
       const parsed: unknown = JSON.parse(raw);
@@ -147,7 +147,7 @@ export const pixelGridStorage = {
         };
       }
 
-      const templates = createTemplates();
+      const templates = createPixelGridTemplates();
       const grids: PixelGrid[] = savedGrids.map((grid) => ({
         ...grid,
         type: grid.type ?? "scale",

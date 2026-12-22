@@ -3,6 +3,8 @@ import { Flame, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import { Modal } from "../../../components/ui/Modal";
 import { PixelGridForm } from "./PixelGridForm";
 import { usePixelGrids } from "../hooks/usePixelGrids";
+import { useUserDocument } from "../../../hooks/useUserDocument";
+import type { PixelPalette } from "../types/pixelPalette";
 import type {
   CreatePixelGridInput,
   PixelGrid,
@@ -23,6 +25,7 @@ const months = [
   { full: "Novembre", short: "Nov." },
   { full: "Décembre", short: "Déc." },
 ];
+const EMPTY_PALETTES: PixelPalette[] = [];
 
 function getDateKey(year: number, monthIndex: number, day: number) {
   return `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -493,7 +496,7 @@ function PixelGridOverview({ grid, onOpen }: PixelGridOverviewProps) {
   );
 }
 
-export function YearInPixelsPage() {
+export function YearInPixelsPage({ userId }: { userId: string }) {
   const {
     grids,
     storageError,
@@ -502,7 +505,18 @@ export function YearInPixelsPage() {
     resetGrid,
     updateLegend,
     deleteGrid,
-  } = usePixelGrids();
+    isLoading,
+  } = usePixelGrids(userId);
+  const {
+    data: savedPalettes,
+    setData: setSavedPalettes,
+    error: paletteStorageError,
+    isLoading: arePalettesLoading,
+  } = useUserDocument<PixelPalette[]>(
+    userId,
+    "pixel_palettes",
+    EMPTY_PALETTES,
+  );
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [activeGridId, setActiveGridId] = useState<string | null>(null);
   const [selectedGridId, setSelectedGridId] = useState<string | null>(null);
@@ -538,10 +552,17 @@ export function YearInPixelsPage() {
   return (
     <section className="pixel-page">
       <div className="pixel-page-content">
-        {isFormOpen ? (
+        {isLoading || arePalettesLoading ? (
+          <p role="status">Chargement de tes grilles…</p>
+        ) : isFormOpen ? (
           <PixelGridForm
             onSubmit={handleCreate}
             onCancel={() => setIsFormOpen(false)}
+            savedPalettes={savedPalettes}
+            paletteStorageError={paletteStorageError}
+            onSavePalette={(palette) =>
+              setSavedPalettes((current) => [...current, palette])
+            }
           />
         ) : (
           <>
