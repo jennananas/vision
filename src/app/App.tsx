@@ -5,11 +5,10 @@ import {
   List,
   Plus,
   RotateCcw,
-  Sparkles,
   Target,
   CheckCircle2,
   CalendarDays,
-  Heart,
+  
 } from "lucide-react";
 import { Sidebar } from "../components/layout/Sidebar";
 import {
@@ -39,8 +38,7 @@ type Page = "home" | "archive" | "victories" | "bilan" | "year";
 const DEFAULT_CROP_ASPECT_RATIO = 0.72;
 
 export default function App() {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [username, setUsername] = useState("Jen");
+  const [username] = useState("Jen");
   const {
     goals,
     stats,
