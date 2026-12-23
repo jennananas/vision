@@ -124,7 +124,6 @@ export default function App() {
   return (
     <AuthenticatedApp
       userId={session.user.id}
-      email={session.user.email ?? ""}
       onSignOut={() => void signOut()}
     />
   );
@@ -132,18 +131,17 @@ export default function App() {
 
 interface AuthenticatedAppProps {
   userId: string;
-  email: string;
   onSignOut: () => void;
 }
 
-function AuthenticatedApp({ userId, email, onSignOut }: AuthenticatedAppProps) {
+function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
   const {
     profile,
     isLoading: isProfileLoading,
     error: profileError,
-    saveUsername,
     uploadAvatar,
-  } = useProfile(userId, email);
+    updateUsername,
+  } = useProfile(userId);
   const {
     goals,
     stats,
@@ -898,11 +896,10 @@ function AuthenticatedApp({ userId, email, onSignOut }: AuthenticatedAppProps) {
           onClose={() => setIsProfileOpen(false)}
         >
           <ProfileSettings
-            email={email}
             profile={profile}
             error={profileError}
-            onSaveUsername={saveUsername}
             onUploadAvatar={uploadAvatar}
+            onUpdateUsername={updateUsername}
             onSignOut={onSignOut}
           />
         </Modal>

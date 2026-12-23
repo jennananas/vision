@@ -359,7 +359,7 @@ h1 { margin: 0; color: var(--rosewood); font-family: 'Playfair Display', serif; 
 .profile-photo-hint { margin: -5px 0 5px; color: #9a9194; font-size: 10px; }
 .profile-form { display: grid; width: 100%; gap: 9px; }
 .profile-form button { margin-top: 6px; }
-.profile-form input[readonly] { color: #8e8789; background: #f7f1ee; }
+.profile-form button:disabled { cursor: wait; opacity: .65; }
 .profile-settings .storage-error, .profile-feedback { width: 100%; }
 .profile-sign-out { display: inline-flex; align-items: center; gap: 7px; margin-top: 5px; border: 1px solid #e9ddda; border-radius: 9px; padding: 9px 13px; color: #8c3d47; background: white; cursor: pointer; font: inherit; font-size: 11px; }
 .form-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 6px; }

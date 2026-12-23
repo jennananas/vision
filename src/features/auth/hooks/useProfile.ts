@@ -23,7 +23,7 @@ const getAvatarUrl = async (path: string | null) => {
   return data.signedUrl;
 };
 
-export function useProfile(userId: string, email: string) {
+export function useProfile(userId: string) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,19 +50,12 @@ export function useProfile(userId: string, email: string) {
         .maybeSingle();
       if (loadError) throw loadError;
 
-      let row = data as ProfileRow | null;
-      if (!row) {
-        const { data: created, error: createError } = await authenticatedClient
-          .from("profiles")
-          .insert({
-            user_id: userId,
-            username: email.split("@")[0] || "Nouveau membre",
-          })
-          .select("user_id, username, avatar_path")
-          .single();
-        if (createError) throw createError;
-        row = created as ProfileRow;
+      if (!data) {
+        throw new Error(
+          "Cette session ne peut pas accéder au profil. Déconnecte-toi puis reconnecte-toi avec ton code d’accès.",
+        );
       }
+      const row = data as ProfileRow;
 
       const avatarUrl = await getAvatarUrl(row.avatar_path);
       if (active) {
@@ -89,41 +82,7 @@ export function useProfile(userId: string, email: string) {
     return () => {
       active = false;
     };
-  }, [email, userId]);
-
-  async function saveUsername(username: string) {
-    const trimmedUsername = username.trim();
-    if (!trimmedUsername) return "Choisis un nom avant d’enregistrer.";
-    if (trimmedUsername.length > 60) {
-      return "Le nom ne peut pas dépasser 60 caractères.";
-    }
-    if (!supabase) return "Supabase n’est pas configuré.";
-
-    const { data, error: updateError } = await supabase
-      .from("profiles")
-      .update({ username: trimmedUsername, updated_at: new Date().toISOString() })
-      .eq("user_id", userId)
-      .select("user_id, username, avatar_path")
-      .single();
-    if (updateError) {
-      setError(updateError.message);
-      return updateError.message;
-    }
-
-    const row = data as ProfileRow;
-    setProfile((current) =>
-      current
-        ? { ...current, username: row.username }
-        : {
-            userId: row.user_id,
-            username: row.username,
-            avatarPath: row.avatar_path,
-            avatarUrl: null,
-          },
-    );
-    setError(null);
-    return null;
-  }
+  }, [userId]);
 
   async function uploadAvatar(file: File) {
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
@@ -179,5 +138,40 @@ export function useProfile(userId: string, email: string) {
     }
   }
 
-  return { profile, isLoading, error, saveUsername, uploadAvatar };
+  async function updateUsername(username: string) {
+    const normalizedUsername = username.trim();
+    const usernameLength = Array.from(normalizedUsername).length;
+    if (usernameLength < 1 || usernameLength > 60) {
+      return "Le nom d’utilisateur doit contenir entre 1 et 60 caractères.";
+    }
+    if (!supabase) return "Supabase n’est pas configuré.";
+
+    const { data, error: updateError } = await supabase
+      .from("profiles")
+      .update({
+        username: normalizedUsername,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("user_id", userId)
+      .select("user_id, username, avatar_path")
+      .single();
+    if (updateError) {
+      setError(updateError.message);
+      return updateError.message;
+    }
+
+    const row = data as ProfileRow;
+    setProfile((current) =>
+      current
+        ? {
+            ...current,
+            username: row.username,
+          }
+        : current,
+    );
+    setError(null);
+    return null;
+  }
+
+  return { profile, isLoading, error, uploadAvatar, updateUsername };
 }

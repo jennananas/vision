@@ -3,38 +3,27 @@ import { Camera, LogOut, Save } from "lucide-react";
 import type { UserProfile } from "../hooks/useProfile";
 
 interface ProfileSettingsProps {
-  email: string;
   profile: UserProfile;
   error: string | null;
-  onSaveUsername: (username: string) => Promise<string | null>;
   onUploadAvatar: (file: File) => Promise<string | null>;
+  onUpdateUsername: (username: string) => Promise<string | null>;
   onSignOut: () => void;
 }
 
 export function ProfileSettings({
-  email,
   profile,
   error,
-  onSaveUsername,
   onUploadAvatar,
+  onUpdateUsername,
   onSignOut,
 }: ProfileSettingsProps) {
-  const [username, setUsername] = useState(profile.username);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [username, setUsername] = useState(profile.username);
 
   useEffect(() => {
     setUsername(profile.username);
   }, [profile.username]);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setIsSaving(true);
-    setFeedback(null);
-    const saveError = await onSaveUsername(username);
-    setFeedback(saveError ?? "Nom enregistré.");
-    setIsSaving(false);
-  }
 
   async function handleAvatarChange(file: File | undefined) {
     if (!file) return;
@@ -42,6 +31,18 @@ export function ProfileSettings({
     setFeedback(null);
     const uploadError = await onUploadAvatar(file);
     setFeedback(uploadError ?? "Photo de profil mise à jour.");
+    setIsSaving(false);
+  }
+
+  async function handleUsernameSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const normalizedUsername = username.trim();
+    if (normalizedUsername === profile.username) return;
+
+    setIsSaving(true);
+    setFeedback(null);
+    const updateError = await onUpdateUsername(normalizedUsername);
+    setFeedback(updateError ?? "Nom d’utilisateur mis à jour.");
     setIsSaving(false);
   }
 
@@ -56,10 +57,11 @@ export function ProfileSettings({
       </div>
       <label className="profile-photo-button">
         <Camera size={16} />
-        Choisir une photo
+        {isSaving ? "Enregistrement…" : "Choisir une photo"}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
+          disabled={isSaving}
           onChange={(event) => {
             void handleAvatarChange(event.target.files?.[0]);
             event.target.value = "";
@@ -68,8 +70,8 @@ export function ProfileSettings({
       </label>
       <p className="profile-photo-hint">JPEG, PNG ou WebP · 5 Mo maximum</p>
 
-      <form className="profile-form" onSubmit={handleSubmit}>
-        <label htmlFor="profile-username">Nom affiché</label>
+      <form className="profile-form" onSubmit={handleUsernameSubmit}>
+        <label htmlFor="profile-username">Nom d’utilisateur</label>
         <input
           id="profile-username"
           autoComplete="nickname"
@@ -78,10 +80,15 @@ export function ProfileSettings({
           onChange={(event) => setUsername(event.target.value)}
           required
         />
-        <label htmlFor="profile-email">Adresse e-mail</label>
-        <input id="profile-email" value={email} readOnly />
-        <button type="submit" disabled={isSaving}>
-          <Save size={16} /> Enregistrer le nom
+        <small>Entre 1 et 60 caractères. Le code reste géré par l’administrateur.</small>
+        <button
+          type="submit"
+          disabled={
+            isSaving || username.trim().length === 0 || username.trim() === profile.username
+          }
+        >
+          <Save size={16} />
+          {isSaving ? "Enregistrement…" : "Enregistrer le nom"}
         </button>
       </form>
 
