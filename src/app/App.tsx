@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
+import Banner from "/inspo/motivation-banner.jpg";
 import {
   ArrowUpRight,
   ArrowUp,
@@ -770,16 +771,15 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
             </section>
 
             <footer className="motivation-banner">
-              <span className="motivation-flower">✿</span>
+             
               <div>
-                <p>Tu es en train de faire de belles choses.</p>
-                <span>Un pas après l'autre, à ton rythme. ♡</span>
+                <img src={Banner} className="absolute inset-0 h-full w-full object-cover opacity-30" alt="" />
+                <p>Bravo les cops</p>
+                <span>2027 ou rien</span>
               </div>
-              <span className="motivation-sparkle">✧</span>
+             
             </footer>
-            <p className="page-footer">
-              FAIT AVEC <span>♥</span> ET UN PEU DE RÊVERIE
-            </p>
+            
           </>
         )}
         </SidebarInset>

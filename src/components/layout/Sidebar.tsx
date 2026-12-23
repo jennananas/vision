@@ -93,10 +93,6 @@ export function Sidebar({ active, onNavigate, onOpenProfile }: SidebarProps) {
       </SidebarContent>
 
       <SidebarFooter className="app-sidebar-footer">
-        <div className="app-sidebar-note">
-          <span aria-hidden="true">✿</span>
-          <p>Les petits pas font les grands changements.</p>
-        </div>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
@@ -108,7 +104,7 @@ export function Sidebar({ active, onNavigate, onOpenProfile }: SidebarProps) {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-        <div className="app-sidebar-bottom">MADE FOR YOUR DREAMS</div>
+        
       </SidebarFooter>
       <SidebarRail />
     </ShadcnSidebar>
