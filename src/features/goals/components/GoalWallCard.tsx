@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Goal } from "../types/goal";
 import { GoalCard } from "./GoalCard";
 import { GoalDoneStamp } from "./GoalDoneStamp";
+import { goalImageStyle } from "./goalImageStyle";
 
 interface GoalWallCardProps {
   goal: Goal;
@@ -94,6 +95,7 @@ export function GoalWallCard({
                   src={goal.imageUrl}
                   alt=""
                   loading="lazy"
+                  style={goalImageStyle(goal.imageCrop)}
                   onError={() => setFailedImageUrl(goal.imageUrl)}
                 />
               ) : (

@@ -17,11 +17,18 @@ export interface GoalStep {
   completed: boolean;
 }
 
+export interface GoalImageCrop {
+  zoom: number;
+  horizontal: number;
+  vertical: number;
+}
+
 export interface Goal {
   id: string;
   title: string;
   description: string;
   imageUrl: string;
+  imageCrop?: GoalImageCrop;
   category: GoalCategory;
   steps: GoalStep[];
   createdAt: string;
@@ -34,6 +41,7 @@ export interface CreateGoalInput {
   title: string;
   description: string;
   imageUrl: string;
+  imageCrop?: GoalImageCrop;
   category: GoalCategory;
   steps: string[];
   deadline: string;

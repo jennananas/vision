@@ -162,9 +162,13 @@ export function GoalForm({
   );
   const [imageError, setImageError] = useState("");
   const [isUploading, setIsUploading] = useState(false);
-  const [cropZoom, setCropZoom] = useState(1);
-  const [cropHorizontal, setCropHorizontal] = useState(0);
-  const [cropVertical, setCropVertical] = useState(0);
+  const [cropZoom, setCropZoom] = useState(initialGoal?.imageCrop?.zoom ?? 1);
+  const [cropHorizontal, setCropHorizontal] = useState(
+    initialGoal?.imageCrop?.horizontal ?? 0,
+  );
+  const [cropVertical, setCropVertical] = useState(
+    initialGoal?.imageCrop?.vertical ?? 0,
+  );
   const cropDrag = useRef<CropDrag | null>(null);
   const [previewDimensions, setPreviewDimensions] = useState<{
     width: number;
@@ -215,7 +219,7 @@ export function GoalForm({
     (cropFrameHeight - previewHeight) * ((cropVertical + 1) / 2);
 
   function handleCropPointerDown(event: PointerEvent<HTMLDivElement>) {
-    if (!uploadedImage) return;
+    if (!previewImage) return;
     const image = event.currentTarget.querySelector("img");
     if (!image?.naturalWidth || !image.naturalHeight) return;
 
@@ -368,6 +372,14 @@ export function GoalForm({
       title,
       description,
       imageUrl: imageForSubmit,
+      imageCrop:
+        imageUrl && !uploadedImage
+          ? {
+              zoom: cropZoom,
+              horizontal: cropHorizontal,
+              vertical: cropVertical,
+            }
+          : undefined,
       category,
       deadline,
       steps: stepsText
@@ -404,6 +416,7 @@ export function GoalForm({
         <input
           type="url"
           value={imageUrl}
+          disabled={isUploading}
           onChange={(event) => {
             setImageUrl(event.target.value);
             setUploadedImage("");
@@ -415,9 +428,7 @@ export function GoalForm({
           }}
           placeholder="https://..."
         />
-        <small>
-          Importe une image depuis ton ordinateur pour pouvoir la recadrer.
-        </small>
+        <small>Colle l’URL d’une image pour la recadrer.</small>
       </label>
       <label>
         Importer depuis mon ordinateur
@@ -439,7 +450,7 @@ export function GoalForm({
       {previewImage && (
         <div className="goal-image-preview-wrap">
           <div
-            className={`goal-crop-frame${uploadedImage ? " is-draggable" : ""}`}
+            className="goal-crop-frame is-draggable"
             style={{ width: cropFrameWidth, height: cropFrameHeight }}
             onPointerDown={handleCropPointerDown}
             onPointerMove={handleCropPointerMove}
@@ -458,7 +469,7 @@ export function GoalForm({
                 })
               }
               style={
-                uploadedImage && previewDimensions
+                previewDimensions
                   ? {
                       position: "absolute",
                       left: previewLeft,
@@ -471,12 +482,10 @@ export function GoalForm({
               }
             />
           </div>
-          {uploadedImage && (
-            <p className="goal-crop-hint">
-              Le cadre montre la zone visible sur la carte. Fais glisser l’image
-              pour la repositionner.
-            </p>
-          )}
+          <p className="goal-crop-hint">
+            Le cadre montre la zone visible sur la carte. Fais glisser l’image
+            pour la repositionner.
+          </p>
           <button
             type="button"
             className="button button--ghost"
@@ -491,7 +500,7 @@ export function GoalForm({
           >
             Retirer l’image
           </button>
-          {uploadedImage && (
+          {previewDimensions && (
             <div className="goal-crop-controls">
               <strong>Recadrer l’image</strong>
               <label>

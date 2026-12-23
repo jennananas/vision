@@ -11,6 +11,7 @@ import { ProgressBar } from "../../../components/ui/ProgressBar";
 import { StepList } from "./StepList";
 import type { Goal } from "../types/goal";
 import { GoalDoneStamp } from "./GoalDoneStamp";
+import { goalImageStyle } from "./goalImageStyle";
 
 interface GoalCardProps {
   goal: Goal;
@@ -125,13 +126,16 @@ export function GoalCard({
     >
       <div className="goal-image-wrap">
         {hasImage ? (
-          <img
-            className="goal-image"
-            src={goal.imageUrl}
-            alt=""
-            loading="lazy"
-            onError={() => setFailedImageUrl(goal.imageUrl)}
-          />
+          <div className="goal-image-clip">
+            <img
+              className="goal-image"
+              src={goal.imageUrl}
+              alt=""
+              loading="lazy"
+              style={goalImageStyle(goal.imageCrop)}
+              onError={() => setFailedImageUrl(goal.imageUrl)}
+            />
+          </div>
         ) : (
           <div className="goal-image-placeholder" aria-hidden="true">
             <span className="goal-placeholder-sun" />
