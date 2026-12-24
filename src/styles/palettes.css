@@ -1,0 +1,220 @@
+.profile-palettes { width: 100%; margin: 8px 0 0; border: 0; border-top: 1px solid #e9ddda; padding: 14px 0 0; }
+.profile-palettes legend { padding: 0 7px 0 0; color: #625e65; font-size: 12px; font-weight: 700; }
+.profile-palettes > p { margin: 0 0 10px; color: #77727a; font-size: 12px; }
+.profile-palette-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.profile-palette-option { position: relative; min-width: 0; cursor: pointer; }
+.profile-palette-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.profile-palette-card { display: grid; gap: 7px; height: 100%; border: 1px solid #e9ddda; border-radius: 10px; padding: 7px; color: #625e65; background: white; font-size: 11px; font-weight: 600; }
+.profile-palette-option input:checked + .profile-palette-card { border: 2px solid var(--rosewood); padding: 6px; }
+.profile-palette-option input:focus-visible + .profile-palette-card { outline: 3px solid var(--rosewood); outline-offset: 2px; }
+.profile-palette-option input:disabled + .profile-palette-card { opacity: .65; cursor: wait; }
+.profile-palette-swatches { display: flex; height: 22px; overflow: hidden; border-radius: 5px; }
+.profile-palette-swatches i { flex: 1; }
+
+:root[data-palette="tropical"] {
+  --theme-bg: #fffaf6; --theme-surface: #fffefa; --theme-soft: #f9f1df;
+  --theme-accent: #f6ceb4; --theme-primary: #a74431; --theme-ink: #264653;
+  --theme-muted: #526b67; --theme-line: #c3d9cd;
+  --theme-sidebar: #deeee7; --theme-sidebar-text: #264e48;
+  --theme-sidebar-active: #1e665c; --theme-sidebar-active-text: #fffaf6;
+  --theme-blush: #f2c56f; --theme-sage: #b5d3a9; --theme-misty: #f2aa88;
+}
+:root[data-palette="peach"] {
+  --theme-bg: #fff5ee; --theme-surface: #fffdfa; --theme-soft: #ffebe0;
+  --theme-accent: #fbd3c4; --theme-primary: #a3464d; --theme-ink: #4b3034;
+  --theme-muted: #765a5b; --theme-line: #edc8bb;
+  --theme-sidebar: #fce4dd; --theme-sidebar-text: #725052;
+  --theme-sidebar-active: #f8cfc4; --theme-sidebar-active-text: #893b42;
+  --theme-blush: #f8ad9d; --theme-sage: #fbc4ab; --theme-misty: #ffdab9;
+}
+:root[data-palette="night"] {
+  --theme-bg: #231b35; --theme-surface: #302b46; --theme-soft: #3b3650;
+  --theme-accent: #514963; --theme-primary: #5a4164; --theme-ink: #f3eaf5;
+  --theme-muted: #ddd0df; --theme-line: #665a70;
+  --theme-sidebar: #28223b; --theme-sidebar-text: #e1d8e9;
+  --theme-sidebar-active: #51445f; --theme-sidebar-active-text: #fffaff;
+  --theme-blush: #58465a; --theme-sage: #4d5264; --theme-misty: #45465f;
+}
+:root[data-palette="latte"] {
+  --theme-bg: #fffaf6; --theme-surface: #fffdf9; --theme-soft: #f0dfce;
+  --theme-accent: #e4c4a5; --theme-primary: #815035; --theme-ink: #493426;
+  --theme-muted: #746054; --theme-line: #d9bfa9;
+  --theme-sidebar: #edddce; --theme-sidebar-text: #674a39;
+  --theme-sidebar-active: #dfc3ac; --theme-sidebar-active-text: #603b28;
+  --theme-blush: #ddb892; --theme-sage: #e6ccb2; --theme-misty: #d4b8a1;
+}
+:root[data-palette="green"] {
+  --theme-bg: #fffaf6; --theme-surface: #fffdfb; --theme-soft: #f8e7f0;
+  --theme-accent: #efcbe0; --theme-primary: #38632a; --theme-ink: #30402f;
+  --theme-muted: #5a6959; --theme-line: #d7c6ce;
+  --theme-sidebar: #e6f0db; --theme-sidebar-text: #354d30;
+  --theme-sidebar-active: #38632a; --theme-sidebar-active-text: #f7fbf3;
+  --theme-blush: #edbdd4; --theme-sage: #b5d39c; --theme-misty: #d4e5bf;
+}
+
+:root[data-palette]:not([data-palette="default"]) {
+  color: var(--theme-ink);
+  background: var(--theme-bg);
+  --background: var(--theme-bg);
+  --foreground: var(--theme-ink);
+  --card: var(--theme-surface);
+  --card-foreground: var(--theme-ink);
+  --popover: var(--theme-surface);
+  --popover-foreground: var(--theme-ink);
+  --primary: var(--theme-primary);
+  --primary-foreground: #fff;
+  --secondary: var(--theme-soft);
+  --secondary-foreground: var(--theme-ink);
+  --muted: var(--theme-soft);
+  --muted-foreground: var(--theme-muted);
+  --accent: var(--theme-accent);
+  --accent-foreground: var(--theme-ink);
+  --border: var(--theme-line);
+  --input: var(--theme-line);
+  --ring: var(--theme-primary);
+  --sidebar: var(--theme-sidebar);
+  --sidebar-foreground: var(--theme-sidebar-text);
+  --sidebar-primary: var(--theme-sidebar-active-text);
+  --sidebar-accent: var(--theme-sidebar-active);
+  --sidebar-accent-foreground: var(--theme-sidebar-active-text);
+  --sidebar-border: var(--theme-line);
+  --vanilla: var(--theme-soft);
+  --blush: var(--theme-blush);
+  --rosewood: var(--theme-primary);
+  --sage: var(--theme-sage);
+  --misty: var(--theme-misty);
+  --midnight: var(--theme-ink);
+  --line: var(--theme-line);
+}
+
+:root[data-palette]:not([data-palette="default"]) .app-sidebar { background: var(--theme-sidebar); }
+:root[data-palette]:not([data-palette="default"]) .app-sidebar-brand,
+:root[data-palette]:not([data-palette="default"]) .app-sidebar [data-sidebar="menu-button"] { color: var(--theme-sidebar-text); }
+:root[data-palette]:not([data-palette="default"]) .app-sidebar-brand-mark,
+:root[data-palette]:not([data-palette="default"]) .app-sidebar [data-sidebar="menu-button"][data-active="true"] { color: var(--theme-sidebar-active-text); background: var(--theme-sidebar-active); }
+:root[data-palette]:not([data-palette="default"]) .app-sidebar [data-sidebar="menu-button"]:hover { color: var(--theme-sidebar-active-text); background: var(--theme-sidebar-active); }
+:root[data-palette]:not([data-palette="default"]) .brand-dot { color: var(--theme-sidebar-text); }
+
+:root[data-palette]:not([data-palette="default"]) :is(
+  .goal-card, .goal-wall-card, .goal-wall-image, .goal-pin-option, .goal-menu,
+  .modal-panel, .sidebar-context-menu, .profile-palette-card, .profile-sign-out,
+  .profile-hidden-pages button, .victory-form-panel, .victory-tooltip,
+  .bilan-stat-card, .bilan-memory, .bilan-lock-card, .pixel-header, .pixel-overview,
+  .pixel-new-grid, .pixel-grid-card, .pixel-grid-add-card, .pixel-grid-preview,
+  .pixel-overview-create, .pixel-open-button, .pixel-grid-tab, .pixel-new-grid-tab,
+  .pixel-type-option, .pixel-palette-option, .pixel-level-count > button,
+  .pixel-save-palette-controls button, .pixel-save-palette-start,
+  .pixel-new-grid-back, .pixel-grid-action, .pixel-legend-choice,
+  .pixel-legend-editor-actions button, .pixel-grid-reset-confirm button,
+  .arc-panel, .arc-light-button, .arc-small-button, .arc-add, .arc-remove,
+  .arc-pills button, .arc-counter-button, .arc-day.is-future
+) { background: var(--theme-surface); border-color: var(--theme-line); }
+:root[data-palette]:not([data-palette="default"]) .profile-palette-option input:checked + .profile-palette-card { border-color: var(--rosewood); }
+
+:root[data-palette]:not([data-palette="default"]) :is(
+  .overview-panel, .goal-wall, .jar-panel, .bilan-stage, .pixel-overview-row,
+  .pixel-live-preview, .filter-tabs, .goal-view-tabs, .arc-date-summary,
+  .bilan-countdown-unit,
+  .arc-restart, .arc-check.is-checked, .arc-weekly-rule.is-checked,
+  .arc-mode-options label.is-selected, .profile-avatar, .welcome-stamp,
+  .sidebar-context-item[data-highlighted], .pixel-grid-card-icon,
+  .pixel-grid-add-card > span, .pixel-legend-choice.is-selected,
+  .pixel-overview-row.is-filled-today, .button--ghost, .button--reset
+) { background: var(--theme-soft); border-color: var(--theme-line); }
+
+:root[data-palette]:not([data-palette="default"]) :is(
+  .overview-stat--rose, .goal-wall-quote, .arc-why, .arc-number,
+  .arc-stat-grid > div, .arc-badge, .arc-primary--pink, .arc-day.is-partial
+) { background: var(--theme-blush); color: var(--theme-ink); }
+:root[data-palette]:not([data-palette="default"]) :is(.overview-stat--blue, .goal-wall-year-stamp, .arc-number--blue, .arc-stat-grid > div:nth-child(2)) { background: var(--theme-misty); color: var(--theme-ink); }
+:root[data-palette]:not([data-palette="default"]) :is(.arc-number--sage, .arc-stat-grid > div:nth-child(3), .arc-gift) { background: var(--theme-sage); color: var(--theme-ink); }
+:root[data-palette]:not([data-palette="default"]) :is(.arc-number--cream, .arc-stat-grid > div:nth-child(4)) { background: var(--theme-soft); color: var(--theme-ink); }
+:root:is([data-palette="tropical"], [data-palette="green"]) :is(.overview-stat-label, .overview-stat > span:last-child) { color: var(--theme-ink); }
+
+:root[data-palette]:not([data-palette="default"]) :is(
+  .button--primary, .floating-add, .profile-form button, .arc-primary:not(.arc-primary--pink),
+  .arc-pills button.is-selected, .arc-day.is-perfect, .arc-mascot-stages .is-complete > span,
+  .pixel-grid-tab.is-active, .pixel-type-option.is-selected,
+  .pixel-grid-reset-confirm .pixel-grid-reset-confirm-button,
+  .pixel-legend-editor-actions button:last-child
+) { color: #fff; background: var(--theme-primary); border-color: var(--theme-primary); }
+
+:root[data-palette]:not([data-palette="default"]) :is(
+  .goal-form input, .goal-form textarea, .goal-form select, .profile-form input,
+  .victory-form textarea, .pixel-form-field input, .pixel-legend-editor-row > input,
+  .pixel-legend-edit-row > input:not([type="color"]), .pixel-save-palette-controls input,
+  .arc-page input:not([type="checkbox"]):not([type="radio"]), .arc-page textarea,
+  .category-filter, .sort-direction-button
+) { color: var(--theme-ink); background: var(--theme-surface); border-color: var(--theme-line); }
+
+:root[data-palette]:not([data-palette="default"]) :is(
+  .arc-page, .arc-page h1, .arc-page h2, .arc-page h3, .arc-page label,
+  .arc-mode-options legend, .arc-objective-type legend, .arc-back,
+  .arc-light-button, .arc-small-button, .arc-add, .arc-remove, .arc-pills button,
+  .arc-counter-button, .pixel-header-top h1, .pixel-overview-heading h2,
+  .pixel-overview-copy strong, .pixel-overview-row, .pixel-header-legend-item,
+  .pixel-header-stats, .pixel-new-grid-heading h2, .pixel-type-field legend,
+  .pixel-palette-field legend, .pixel-new-grid .pixel-form-field,
+  .pixel-grid-tab, .pixel-new-grid-tab, .pixel-type-option, .pixel-palette-option,
+  .pixel-level-count, .pixel-level-count > span, .pixel-save-palette,
+  .pixel-open-button, .pixel-overview-create, .pixel-grid-action,
+  .profile-palette-card, .profile-palettes legend, .profile-hidden-pages h3,
+  .profile-hidden-pages li, .profile-form label, .goal-form label,
+  .victory-form label, .sidebar-context-item
+) { color: var(--theme-ink); }
+
+:root[data-palette]:not([data-palette="default"]) :is(
+  .arc-page-heading p, .arc-muted, .arc-mode-options label small,
+  .arc-weekly-rule > small, .arc-frequency-form small, .arc-mascot-counts span,
+  .arc-history-card p, .goal-description, .goal-card .step-title,
+  .goal-card-footer, .overview-progress-copy span, .overview-timeline-month,
+  .pixel-overview-copy small, .pixel-new-grid-heading p, .pixel-grid-instruction,
+  .profile-palettes > p, .profile-hidden-pages p, .profile-photo-hint
+) { color: var(--theme-muted); }
+
+:root[data-palette]:not([data-palette="default"]) :is(
+  .arc-preview, .arc-hero
+) { color: #fff; background: var(--theme-ink); }
+:root[data-palette]:not([data-palette="default"]) :is(
+  .arc-preview h2, .arc-edit-details label, .arc-pills button.is-selected,
+  .pixel-grid-tab.is-active, .pixel-type-option.is-selected
+) { color: #fff; }
+:root[data-palette]:not([data-palette="default"]) :is(
+  .arc-progress span, .goal-card .progress-track--rose .progress-fill,
+  .goal-card .step-check.is-checked
+) { background: var(--theme-primary); border-color: var(--theme-primary); }
+:root[data-palette]:not([data-palette="default"]) :is(
+  .arc-progress--hero span, .goal-placeholder-hill--back
+) { background: var(--theme-sage); }
+:root[data-palette]:not([data-palette="default"]) .goal-placeholder-hill--front { background: var(--theme-primary); }
+:root[data-palette]:not([data-palette="default"]) .goal-image-placeholder { background: var(--theme-blush); }
+:root[data-palette]:not([data-palette="default"]) .motivation-banner { color: var(--theme-primary); background: var(--theme-soft); }
+
+:root[data-palette="night"]:not([data-palette="default"]) {
+  --rosewood: #e7c2d9;
+  --primary: #5a4164;
+  --accent-foreground: #f3eaf5;
+}
+:root[data-palette="night"]:not([data-palette="default"]) :is(
+  .welcome-heading h1, .modal-heading h2, .pixel-live-preview h3
+) { color: var(--theme-ink); }
+:root[data-palette="night"]:not([data-palette="default"]) :is(
+  .date-label, .eyebrow, .section-kicker, .overview-stat-label,
+  .overview-stat > span:last-child, .overview-timeline-milestone, .goal-count,
+  .filter-tab, .goal-view-tab, .goal-card .step-title.is-complete,
+  .victories-subtitle, .victory-form-copy, .bilan-heading > p:last-child,
+  .pixel-grid-card-count, .pixel-grid-card-footer > span, .pixel-overview-heading p,
+  .pixel-grid-instruction, .pixel-header-stats strong, .pixel-overview-empty
+) { color: var(--theme-muted); }
+:root[data-palette="night"]:not([data-palette="default"]) :is(
+  .filter-tab.is-selected, .goal-view-tab.is-selected, .goal-card .category-tag,
+  .goal-menu-button, .goal-menu-button:hover, .profile-hidden-pages button,
+  .arc-pills button:not(.is-selected), .arc-mascot-stages li > span,
+  .pixel-new-grid-mark, .pixel-overview-heading > span
+) { color: var(--theme-ink); background: var(--theme-accent); }
+:root[data-palette="night"]:not([data-palette="default"]) :is(.arc-preview, .arc-hero) { color: #fff; background: #211b32; }
+:root[data-palette="night"]:not([data-palette="default"]) :is(.arc-text-button, .pixel-add-legend, .profile-photo-button) { color: var(--rosewood); }
+:root[data-palette="night"]:not([data-palette="default"]) .profile-sign-out { color: #ffd3d6; }
+:root[data-palette="night"]:not([data-palette="default"]) .button--reset { color: #ffd3d6; }
+:root[data-palette="night"]:not([data-palette="default"]) .motivation-banner { color: var(--theme-ink); }
+:root[data-palette="night"] input[type="date"] { color-scheme: dark; }

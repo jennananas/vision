@@ -28,12 +28,13 @@ test("la navigation ne sélectionne que les modules visibles, même lorsque tous
 
 test("les paramètres affichent seulement les modules masqués à réactiver", () => {
   const props = {
-    profile: { username: "Test", avatarUrl: null },
+    profile: { username: "Test", avatarUrl: null, palette: "default" },
     error: null,
     isSavingPages: false,
     onRestorePage() {},
     onUploadAvatar() {},
     onUpdateUsername() {},
+    onUpdatePalette() {},
     onSignOut() {},
   };
   const hidden = renderToStaticMarkup(createElement(ProfileSettings, {

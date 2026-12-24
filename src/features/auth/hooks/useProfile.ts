@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabase";
+import { isPaletteId, type PaletteId } from "../palettes";
 
 export interface UserProfile {
   userId: string;
   username: string;
   avatarPath: string | null;
   avatarUrl: string | null;
+  palette: PaletteId;
 }
 
 interface ProfileRow {
   user_id: string;
   username: string;
   avatar_path: string | null;
+  palette: string;
 }
 
 const getAvatarUrl = async (path: string | null) => {
@@ -45,7 +48,7 @@ export function useProfile(userId: string) {
     async function loadProfile() {
       const { data, error: loadError } = await authenticatedClient
         .from("profiles")
-        .select("user_id, username, avatar_path")
+        .select("user_id, username, avatar_path, palette")
         .eq("user_id", userId)
         .maybeSingle();
       if (loadError) throw loadError;
@@ -56,6 +59,9 @@ export function useProfile(userId: string) {
         );
       }
       const row = data as ProfileRow;
+      if (!isPaletteId(row.palette)) {
+        throw new Error("La palette enregistrée dans ton profil est inconnue.");
+      }
 
       const avatarUrl = await getAvatarUrl(row.avatar_path);
       if (active) {
@@ -64,6 +70,7 @@ export function useProfile(userId: string) {
           username: row.username,
           avatarPath: row.avatar_path,
           avatarUrl,
+          palette: row.palette,
         });
         setIsLoading(false);
       }
@@ -119,13 +126,13 @@ export function useProfile(userId: string) {
 
     try {
       const avatarUrl = await getAvatarUrl(path);
-      const row = data as ProfileRow;
-      setProfile({
-        userId: row.user_id,
+      const row = data as Pick<ProfileRow, "username" | "avatar_path">;
+      setProfile((current) => current ? {
+        ...current,
         username: row.username,
         avatarPath: row.avatar_path,
         avatarUrl,
-      });
+      } : current);
       setError(null);
       return null;
     } catch (avatarError) {
@@ -160,7 +167,7 @@ export function useProfile(userId: string) {
       return updateError.message;
     }
 
-    const row = data as ProfileRow;
+    const row = data as Pick<ProfileRow, "username">;
     setProfile((current) =>
       current
         ? {
@@ -173,5 +180,30 @@ export function useProfile(userId: string) {
     return null;
   }
 
-  return { profile, isLoading, error, uploadAvatar, updateUsername };
+  async function updatePalette(palette: PaletteId) {
+    if (!supabase) return "Supabase n’est pas configuré.";
+    try {
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({ palette, updated_at: new Date().toISOString() })
+        .eq("user_id", userId)
+        .select("palette")
+        .single();
+      if (updateError) {
+        setError(updateError.message);
+        return updateError.message;
+      }
+      setProfile((current) => current ? { ...current, palette } : current);
+      setError(null);
+      return null;
+    } catch (updateError: unknown) {
+      const message = updateError instanceof Error
+        ? updateError.message
+        : "Impossible d’enregistrer la palette.";
+      setError(message);
+      return message;
+    }
+  }
+
+  return { profile, isLoading, error, uploadAvatar, updateUsername, updatePalette };
 }

@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useState, type CSSProperties } from "react";
 import Banner from "@/assets/motivation-banner.jpg";
 import {
   ArrowUpRight,
@@ -145,7 +145,13 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
     error: profileError,
     uploadAvatar,
     updateUsername,
+    updatePalette,
   } = useProfile(userId);
+  const palette = profile?.palette;
+  useLayoutEffect(() => {
+    if (palette) document.documentElement.dataset.palette = palette;
+    return () => { delete document.documentElement.dataset.palette; };
+  }, [palette]);
   const {
     hiddenPages,
     isLoading: areHiddenPagesLoading,
@@ -946,6 +952,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
             onRestorePage={(target) => void changePageVisibility(target, false)}
             onUploadAvatar={uploadAvatar}
             onUpdateUsername={updateUsername}
+            onUpdatePalette={updatePalette}
             onSignOut={onSignOut}
           />
         </Modal>

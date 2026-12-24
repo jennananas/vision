@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Camera, LogOut, Save } from "lucide-react";
 import type { UserProfile } from "../hooks/useProfile";
 import { navigationItems, type Page } from "../../../components/layout/navigation";
+import { palettes, type PaletteId } from "../palettes";
 
 interface ProfileSettingsProps {
   profile: UserProfile;
@@ -11,6 +12,7 @@ interface ProfileSettingsProps {
   onRestorePage: (page: Page) => void;
   onUploadAvatar: (file: File) => Promise<string | null>;
   onUpdateUsername: (username: string) => Promise<string | null>;
+  onUpdatePalette: (palette: PaletteId) => Promise<string | null>;
   onSignOut: () => void;
 }
 
@@ -22,10 +24,12 @@ export function ProfileSettings({
   onRestorePage,
   onUploadAvatar,
   onUpdateUsername,
+  onUpdatePalette,
   onSignOut,
 }: ProfileSettingsProps) {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingPalette, setIsSavingPalette] = useState(false);
   const [username, setUsername] = useState(profile.username);
 
   useEffect(() => {
@@ -53,6 +57,15 @@ export function ProfileSettings({
     setIsSaving(false);
   }
 
+  async function handlePaletteChange(palette: PaletteId) {
+    if (palette === profile.palette) return;
+    setIsSavingPalette(true);
+    setFeedback(null);
+    const updateError = await onUpdatePalette(palette);
+    setFeedback(updateError ?? "Palette mise à jour.");
+    setIsSavingPalette(false);
+  }
+
   return (
     <div className="profile-settings">
       <div className="profile-avatar">
@@ -68,7 +81,7 @@ export function ProfileSettings({
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          disabled={isSaving}
+          disabled={isSaving || isSavingPalette}
           onChange={(event) => {
             void handleAvatarChange(event.target.files?.[0]);
             event.target.value = "";
@@ -91,13 +104,39 @@ export function ProfileSettings({
         <button
           type="submit"
           disabled={
-            isSaving || username.trim().length === 0 || username.trim() === profile.username
+            isSaving || isSavingPalette || username.trim().length === 0 || username.trim() === profile.username
           }
         >
           <Save size={16} />
           {isSaving ? "Enregistrement…" : "Enregistrer le nom"}
         </button>
       </form>
+
+      <fieldset className="profile-palettes">
+        <legend>Palette de couleurs</legend>
+        <p>Choisis les couleurs de ton espace.</p>
+        <div className="profile-palette-grid">
+          {palettes.map(({ id, label, colors }) => (
+            <label key={id} className="profile-palette-option">
+              <input
+                type="radio"
+                name="app-palette"
+                value={id}
+                checked={profile.palette === id}
+                disabled={isSaving || isSavingPalette}
+                onChange={() => void handlePaletteChange(id)}
+              />
+              <span className="profile-palette-card">
+                <span className="profile-palette-swatches" aria-hidden="true">
+                  {colors.map((color) => <i key={color} style={{ backgroundColor: color }} />)}
+                </span>
+                <span>{label}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {isSavingPalette && <p role="status">Enregistrement de la palette…</p>}
+      </fieldset>
 
       <section className="profile-hidden-pages" aria-labelledby="hidden-pages-title">
         <h3 id="hidden-pages-title">Modules masqués</h3>
@@ -123,7 +162,7 @@ export function ProfileSettings({
           {error ?? feedback}
         </p>
       )}
-      <button className="profile-sign-out" type="button" disabled={isSavingPages} onClick={onSignOut}>
+      <button className="profile-sign-out" type="button" disabled={isSavingPages || isSaving || isSavingPalette} onClick={onSignOut}>
         <LogOut size={16} /> Se déconnecter
       </button>
     </div>

@@ -8,7 +8,8 @@
    `migrations/202612230003_code_login_rate_limits.sql` and
    `migrations/202612230004_allow_username_updates.sql` and
    `migrations/202612230005_arc_documents.sql` (required to save arcs) and
-   `migrations/202612240001_hidden_pages.sql` (required to save hidden modules).
+   `migrations/202612240001_hidden_pages.sql` (required to save hidden modules)
+   and `migrations/202612240002_profile_palette.sql` (required for profile palettes).
 3. Keep each account in `public.authorized_users`. For an existing account,
    add its exact Auth email if it is not already present:
 
