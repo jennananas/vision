@@ -3,6 +3,7 @@ import { Camera, LogOut, Save } from "lucide-react";
 import type { UserProfile } from "../hooks/useProfile";
 import { navigationItems, type Page } from "../../../components/layout/navigation";
 import { palettes, type PaletteId } from "../palettes";
+import type { useGoogleCalendar } from "../../dashboard/useGoogleCalendar";
 
 interface ProfileSettingsProps {
   profile: UserProfile;
@@ -14,6 +15,7 @@ interface ProfileSettingsProps {
   onUpdateUsername: (username: string) => Promise<string | null>;
   onUpdatePalette: (palette: PaletteId) => Promise<string | null>;
   onSignOut: () => void;
+  calendar: ReturnType<typeof useGoogleCalendar>;
 }
 
 export function ProfileSettings({
@@ -26,6 +28,7 @@ export function ProfileSettings({
   onUpdateUsername,
   onUpdatePalette,
   onSignOut,
+  calendar,
 }: ProfileSettingsProps) {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -137,6 +140,13 @@ export function ProfileSettings({
         </div>
         {isSavingPalette && <p role="status">Enregistrement de la palette…</p>}
       </fieldset>
+
+      <section className="profile-hidden-pages">
+        <h3>Google Calendar</h3>
+        <p>Retrouve les événements de tes agendas en lecture seule. La connexion est conservée uniquement dans cet onglet et doit être renouvelée à son expiration.</p>
+        {!calendar.configured ? <p>La connexion Google n’est pas encore configurée.</p> : calendar.connected ? <button type="button" onClick={calendar.disconnect}>Déconnecter Google</button> : <button type="button" disabled={calendar.loading || !calendar.ready} onClick={calendar.connect}>Connecter Google Calendar</button>}
+        {calendar.error && <p className="storage-error" role="alert">{calendar.error}</p>}
+      </section>
 
       <section className="profile-hidden-pages" aria-labelledby="hidden-pages-title">
         <h3 id="hidden-pages-title">Modules masqués</h3>

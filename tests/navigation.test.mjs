@@ -20,7 +20,7 @@ const { ProfileSettings } = await server.ssrLoadModule(
 
 test("la navigation ne sélectionne que les modules visibles, même lorsque tous sont masqués", () => {
   const allPages = navigationItems.map(({ page }) => page);
-  assert.equal(availablePage("home", ["home"]), "pixels");
+  assert.equal(availablePage("home", ["home"]), "dashboard");
   assert.equal(availablePage("arcs", ["home"]), "arcs");
   assert.equal(availablePage("home", allPages), null);
   assert.equal(availablePage(null, allPages.filter((page) => page !== "bilan")), "bilan");
@@ -36,6 +36,7 @@ test("les paramètres affichent seulement les modules masqués à réactiver", (
     onUpdateUsername() {},
     onUpdatePalette() {},
     onSignOut() {},
+    calendar: { configured: false, connected: false, ready: false, events: [], error: null, loading: false, connect() {}, disconnect() {}, refresh() {} },
   };
   const hidden = renderToStaticMarkup(createElement(ProfileSettings, {
     ...props, hiddenPages: ["arcs", "home"],

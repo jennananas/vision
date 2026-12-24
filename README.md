@@ -57,6 +57,11 @@ src/
 
 ## Fonctionnalités incluses
 
+- Dashboard : routines quotidiennes, tâches manuelles ou organisées par IA,
+  notes, règles de l’arc actif et agenda Google Calendar en lecture seule.
+- Routines : création, modification et suppression de routines avec horaires et
+  tâches ; les coches repartent à zéro à chaque date locale.
+
 - Création d'objectifs avec titre, description, catégorie et image (URL).
 - Ajout d'étapes à chaque objectif.
 - Validation / dévalidation des étapes.
@@ -90,12 +95,55 @@ modification de leur fréquence s’applique à toutes les semaines de l’arc.
 Les règles peuvent être ajoutées, renommées ou supprimées pendant l’arc : leur
 renommage conserve le suivi, tandis que leur suppression efface ce suivi et
 recalcule les statistiques de l’ensemble de l’arc.
+Sur le Dashboard, les règles hebdomadaires ne comptent qu’une fois par jour :
+décocher annule la contribution de ce jour. La règle reste visible le jour où
+elle est cochée, puis disparaît les jours suivants lorsque sa cible est atteinte.
 À la création, le mode Soft met la série en pause les jours incomplets. Le mode
 Hard propose de recommencer après un jour incomplet, sans redémarrage automatique :
 après confirmation, la tentative précédente est archivée et une nouvelle commence
 avec la même durée, les mêmes règles et récompenses, mais sans coches ni progression
 d’objectifs. Un jour est considéré incomplet le lendemain si une règle quotidienne
 n’a pas été cochée. Les arcs créés avant ces modes conservent leur calcul de série.
+
+## Configuration du Dashboard
+
+Appliquer `supabase/migrations/202612240005_dashboard_documents.sql` sur une
+base existante. Les routines, tâches et notes sont enregistrées dans Supabase ;
+les arcs restent partagés avec la page Arcs. Sans configuration externe, les
+tâches manuelles, routines, notes et arcs restent disponibles.
+
+### Google Calendar
+
+1. Dans Google Cloud, créer un projet, activer Google Calendar API et configurer
+   l’écran de consentement OAuth. Ajouter les utilisateurs de test si nécessaire.
+2. Créer un client OAuth **Application Web** et ajouter l’origine exacte de
+   l’application (par exemple `http://localhost:5173`) aux origines JavaScript
+   autorisées. Le scope demandé est `https://www.googleapis.com/auth/calendar.readonly`.
+   La publication peut nécessiter une validation par Google.
+3. Renseigner l’identifiant public du client dans `VITE_GOOGLE_CLIENT_ID` dans
+   `.env.dev` et/ou `.env.prod`, puis redémarrer ou reconstruire l’application.
+   Ne pas placer le secret client Google dans le navigateur.
+4. Dans Profil et paramètres, connecter Google Calendar. Les événements du
+   jour de tous les agendas accessibles sont affichés en lecture seule.
+   Le jeton reste en mémoire dans l’onglet, n’est pas enregistré dans Supabase
+   et expire ; une reconnexion est alors nécessaire.
+
+### Organisation IA (Cloudflare Workers + Groq)
+
+Le texte du brain dump est envoyé à Groq uniquement après un clic sur
+« Organiser en to-do ». Ne pas y inclure de données sensibles.
+
+1. Modifier les valeurs publiques de `workers/brain-dump/wrangler.toml` :
+   origine exacte de l’application, URL et clé publique Supabase, modèle Groq
+   compatible JSON. Le seuil configuré est de 10 demandes par minute et par
+   utilisateur ; cette limite Cloudflare est approximative et propre à chaque
+   localisation, elle ne garantit pas un plafond global strict.
+2. Depuis `workers/brain-dump`, configurer le secret `GROQ_API_KEY` avec
+   `wrangler secret put GROQ_API_KEY`, puis déployer le Worker avec Wrangler.
+   Ne jamais placer la clé Groq ou la clé Supabase service-role dans le client.
+3. Renseigner l’URL HTTPS du Worker dans `VITE_AI_WORKER_URL` dans `.env.dev`
+   et/ou `.env.prod`, puis redémarrer ou reconstruire l’application. Le Worker
+   vérifie la session Supabase et l’accès au profil avant d’appeler Groq.
 La mascotte évolue selon les cases cochées sur le total prévu pour l’arc
 (règles quotidiennes et fréquences hebdomadaires), avec cinq étapes. Modifier
 les dates ou les règles peut donc changer son étape.

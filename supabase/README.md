@@ -10,6 +10,9 @@
    `migrations/202612230005_arc_documents.sql` (required to save arcs) and
    `migrations/202612240001_hidden_pages.sql` (required to save hidden modules)
    and `migrations/202612240002_profile_palette.sql` (required for profile palettes).
+   Apply `migrations/202612240003_wishlist_documents.sql`,
+   `migrations/202612240004_blue_dreamland_palettes.sql`, and
+   `migrations/202612240005_dashboard_documents.sql` for the latest features.
 3. Keep each account in `public.authorized_users`. For an existing account,
    add its exact Auth email if it is not already present:
 

@@ -8,6 +8,8 @@ export type UserDocumentKey =
   | "pixel_palettes"
   | "arcs"
   | "wishlist"
+  | "routines"
+  | "dashboard"
   | "wall_quote";
 
 interface UserDocumentState<T> {

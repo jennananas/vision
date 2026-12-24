@@ -26,7 +26,13 @@ import { OverviewTimeline } from "../features/goals/components/OverviewTimeline"
 import { BilanPage } from "../features/bilan/components/BilanPage";
 import { VictoriesPage } from "../features/victories/components/VictoriesPage";
 import { YearInPixelsPage } from "../features/year-in-pixels/components/YearInPixelsPage";
-import { ArcsPage } from "../features/arcs/components/ArcsPage";
+import { ArcWorkspace } from "../features/arcs/components/ArcsPage";
+import type { Arc } from "../features/arcs/types/arc";
+import { DashboardPage } from "../features/dashboard/DashboardPage";
+import { RoutinesPage } from "../features/dashboard/RoutinesPage";
+import { EMPTY_DASHBOARD, EMPTY_ROUTINES, type DashboardData, type Routine } from "../features/dashboard/types";
+import { useGoogleCalendar } from "../features/dashboard/useGoogleCalendar";
+import { useToday } from "../hooks/useToday";
 import { WishlistPage } from "../features/wishlist/components/WishlistPage";
 import { useGoals } from "../features/goals/hooks/useGoals";
 import { searchGoals } from "../features/goals/services/goalSearch";
@@ -56,6 +62,7 @@ type GoalSortBy = (typeof goalSortOptions)[number]["value"];
 type SortDirection = "asc" | "desc";
 const DEFAULT_CROP_ASPECT_RATIO = 2.4;
 const DEFAULT_WALL_QUOTE = "Un petit pas chaque jour, et l'année est à moi.";
+const EMPTY_ARCS: Arc[] = [];
 const MONTH_NAMES = [
   "Janvier",
   "Février",
@@ -142,6 +149,7 @@ interface AuthenticatedAppProps {
 }
 
 function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
+  const calendar = useGoogleCalendar(useToday());
   const {
     profile,
     isLoading: isProfileLoading,
@@ -193,6 +201,9 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
     error: wallQuoteError,
     isLoading: isWallQuoteLoading,
   } = useUserDocument(userId, "wall_quote", DEFAULT_WALL_QUOTE);
+  const { data: arcs, setData: setArcs, error: arcsError, isLoading: areArcsLoading, isLoaded: areArcsLoaded } = useUserDocument<Arc[]>(userId, "arcs", EMPTY_ARCS);
+  const { data: routines, setData: setRoutines, error: routinesError, isLoading: areRoutinesLoading, isLoaded: areRoutinesLoaded } = useUserDocument<Routine[]>(userId, "routines", EMPTY_ROUTINES);
+  const { data: dashboard, setData: setDashboard, error: dashboardError, isLoading: isDashboardLoading, isLoaded: isDashboardLoaded } = useUserDocument<DashboardData>(userId, "dashboard", EMPTY_DASHBOARD);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isPinGoalsOpen, setIsPinGoalsOpen] = useState(false);
   const [selectedGoalIds, setSelectedGoalIds] = useState<string[]>([]);
@@ -201,7 +212,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
     DEFAULT_CROP_ASPECT_RATIO,
   );
   const [isResetOpen, setIsResetOpen] = useState(false);
-  const [requestedPage, setPage] = useState<Page | null>("home");
+  const [requestedPage, setPage] = useState<Page | null>("dashboard");
   const page = availablePage(requestedPage, hiddenPages);
   const [filter, setFilter] = useState<Filter>("all");
   const [categoryFilter, setCategoryFilter] = useState<GoalCategory | null>(
@@ -217,7 +228,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
   const [wallQuoteDraft, setWallQuoteDraft] = useState("");
   const [isEditingWallQuote, setIsEditingWallQuote] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const persistenceError = hiddenPagesSaveError ?? storageError ?? victoriesError ?? wallQuoteError;
+  const persistenceError = hiddenPagesSaveError ?? storageError ?? victoriesError ?? wallQuoteError ?? arcsError ?? routinesError ?? dashboardError;
 
   async function changePageVisibility(target: Page, hidden: boolean) {
     const saved = await setPageHidden(target, hidden);
@@ -476,7 +487,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
           <YearInPixelsPage userId={userId} />
         </div>
         <div hidden={page !== "arcs"}>
-          <ArcsPage userId={userId} />
+          {areArcsLoading ? <p role="status">Chargement de tes arcs…</p> : areArcsLoaded && <ArcWorkspace arcs={arcs} setArcs={setArcs} />}
         </div>
         <div hidden={page !== "wishlist"}>
           <WishlistPage userId={userId} />
@@ -489,7 +500,11 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
 
         {page === null ? (
           <p className="no-visible-pages">Tous les modules sont masqués. Réactive-les dans Profil et paramètres.</p>
-        ) : page === "pixels" || page === "arcs" || page === "wishlist" ? null : page === "bilan" ? (
+        ) : page === "pixels" || page === "arcs" || page === "wishlist" ? null : page === "dashboard" ? (
+          areArcsLoading || areRoutinesLoading || isDashboardLoading || areGoalsLoading || areVictoriesLoading ? <p role="status">Chargement du Dashboard…</p> : !areArcsLoaded || !areRoutinesLoaded || !isDashboardLoaded ? null : <DashboardPage username={profile.username} goals={goals} stats={stats} deadline={upcomingDeadline} victoriesCount={victories.length} arcs={arcs} setArcs={setArcs} routines={routines} data={dashboard} setData={setDashboard} onOpenSettings={() => setIsProfileOpen(true)} calendar={calendar} />
+        ) : page === "routines" ? (
+          areRoutinesLoading ? <p role="status">Chargement de tes routines…</p> : areRoutinesLoaded && <RoutinesPage routines={routines} setRoutines={setRoutines} />
+        ) : page === "bilan" ? (
           <BilanPage goals={goals} victories={victories} />
         ) : page === "victories" ? (
           <VictoriesPage victories={victories} addVictory={addVictory} />
@@ -989,6 +1004,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
           onClose={() => setIsProfileOpen(false)}
         >
           <ProfileSettings
+            calendar={calendar}
             profile={profile}
             error={hiddenPagesSaveError ?? profileError}
             hiddenPages={hiddenPages}

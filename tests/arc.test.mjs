@@ -13,9 +13,30 @@ after(() => server.close());
 const { addDays, arcDuration, selectedArcDate, weekKey } = await server.ssrLoadModule(
   "/src/features/arcs/services/arcDates.ts",
 );
-const { getArcStats, getMascotProgress, getWeeklyCount, hasMissedDay, prepareObjective, replaceArcRules, restartArc } = await server.ssrLoadModule(
+const { getArcStats, getMascotProgress, getWeeklyCount, hasMissedDay, prepareObjective, replaceArcRules, restartArc, setDashboardWeeklyRule, setArcWeeklyCount } = await server.ssrLoadModule(
   "/src/features/arcs/services/arcUtils.ts",
 );
+
+test("les coches quotidiennes du Dashboard comptent une seule fois et restent synchronisées avec le compteur", () => {
+  const rule = { id: "weekly", name: "Bilan", frequency: 2 };
+  let arc = { ...makeArc(), weeklyRules: [rule], weeklyChecks: {} };
+  arc = setDashboardWeeklyRule(arc, "2026-12-28", rule, true);
+  arc = setDashboardWeeklyRule(arc, "2026-12-28", rule, true);
+  assert.equal(getWeeklyCount(arc, "2026-12-28", rule), 1);
+  arc = setDashboardWeeklyRule(arc, "2026-12-28", rule, false);
+  arc = setDashboardWeeklyRule(arc, "2026-12-28", rule, false);
+  assert.equal(getWeeklyCount(arc, "2026-12-28", rule), 0);
+  arc = setDashboardWeeklyRule(arc, "2026-12-28", rule, true);
+  arc = setDashboardWeeklyRule(arc, "2026-12-29", rule, true);
+  arc = setDashboardWeeklyRule(arc, "2026-12-30", rule, true);
+  assert.equal(getWeeklyCount(arc, "2026-12-28", rule), 2);
+  assert.equal(arc.weeklyDailyChecks["2026-12-30"], undefined);
+  arc = setArcWeeklyCount(arc, "2026-12-28", rule, 1);
+  assert.deepEqual(arc.weeklyDailyChecks["2026-12-29"], []);
+  assert.equal(getWeeklyCount(arc, "2026-12-28", rule), 1);
+  arc = setDashboardWeeklyRule(arc, "2027-01-04", rule, true);
+  assert.equal(getWeeklyCount(arc, "2027-01-04", rule), 1);
+});
 
 function makeArc() {
   return {

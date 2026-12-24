@@ -98,6 +98,7 @@ export function restartArc(arc: Arc, today: string, newId: string): { previous: 
       dailyChecks: {},
       weeklyChecks: {},
       weeklyCounts: {},
+      weeklyDailyChecks: {},
       objectives: arc.objectives.map((objective) => objective.type === "boolean"
         ? { ...objective, completed: false }
         : { ...objective, current: 0 }),
@@ -125,6 +126,46 @@ export function replaceArcRules(arc: Arc, dailyRules: ArcRule[], weeklyRules: Ar
         week,
         Object.fromEntries(Object.entries(counts).filter(([id]) => weeklyIds.has(id))),
       ]),
+    ),
+    weeklyDailyChecks: arc.weeklyDailyChecks && Object.fromEntries(
+      Object.entries(arc.weeklyDailyChecks).map(([date, ids]) => [date, ids.filter((id) => weeklyIds.has(id))]),
+    ),
+  };
+}
+
+export function setDashboardWeeklyRule(arc: Arc, date: string, rule: ArcWeeklyRule, checked: boolean): Arc {
+  const existing = arc.weeklyDailyChecks?.[date] ?? [];
+  const wasChecked = existing.includes(rule.id);
+  if (checked === wasChecked) return arc;
+  const week = weekKey(date);
+  const count = getWeeklyCount(arc, week, rule);
+  if (checked && count >= (rule.frequency ?? 1)) return arc;
+  return {
+    ...arc,
+    weeklyDailyChecks: {
+      ...arc.weeklyDailyChecks,
+      [date]: checked ? [...existing, rule.id] : existing.filter((id) => id !== rule.id),
+    },
+    weeklyCounts: {
+      ...arc.weeklyCounts,
+      [week]: {
+        ...arc.weeklyCounts?.[week],
+        [rule.id]: Math.max(0, count + (checked ? 1 : -1)),
+      },
+    },
+  };
+}
+
+export function setArcWeeklyCount(arc: Arc, week: string, rule: ArcWeeklyRule, count: number): Arc {
+  const markedDates = Object.keys(arc.weeklyDailyChecks ?? {})
+    .filter((date) => weekKey(date) === week && arc.weeklyDailyChecks?.[date].includes(rule.id))
+    .sort();
+  const removed = new Set(markedDates.slice(Math.max(0, count)));
+  return {
+    ...arc,
+    weeklyCounts: { ...arc.weeklyCounts, [week]: { ...arc.weeklyCounts?.[week], [rule.id]: count } },
+    weeklyDailyChecks: arc.weeklyDailyChecks && Object.fromEntries(
+      Object.entries(arc.weeklyDailyChecks).map(([date, ids]) => [date, removed.has(date) ? ids.filter((id) => id !== rule.id) : ids]),
     ),
   };
 }

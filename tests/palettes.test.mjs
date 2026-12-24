@@ -46,6 +46,7 @@ test("les choix de palette sélectionnent la valeur du profil et rejettent les v
     error: null, hiddenPages: [], isSavingPages: false,
     onRestorePage() {}, onUploadAvatar() {}, onUpdateUsername() {},
     onUpdatePalette() {}, onSignOut() {},
+    calendar: { configured: false, connected: false, ready: false, events: [], error: null, loading: false, connect() {}, disconnect() {}, refresh() {} },
   };
   const html = renderToStaticMarkup(createElement(ProfileSettings, props));
   assert.match(html, /<input[^>]*checked=""[^>]*value="night"/);

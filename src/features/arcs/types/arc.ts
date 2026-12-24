@@ -47,6 +47,7 @@ export interface Arc {
   dailyChecks: Record<string, string[]>;
   weeklyChecks: Record<string, string[]>;
   weeklyCounts?: Record<string, Record<string, number>>;
+  weeklyDailyChecks?: Record<string, string[]>;
   status: "active" | "archived" | "completed";
   closedOn?: string;
 }

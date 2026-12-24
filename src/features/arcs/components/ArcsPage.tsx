@@ -4,7 +4,7 @@ import { useUserDocument } from "../../../hooks/useUserDocument";
 import { useToday } from "../../../hooks/useToday";
 import type { Arc, ArcNumericObjective, ArcObjective, ArcReward, ArcRule, ArcWeeklyRule } from "../types/arc";
 import { addDays, arcDuration, daysBetween, formatDate, selectedArcDate, todayKey, weekKey } from "../services/arcDates";
-import { createArcId, getArcStats, getWeeklyCount, hasMissedDay, newObjectiveDraft, prepareObjective, replaceArcRules, restartArc } from "../services/arcUtils";
+import { createArcId, getArcStats, getWeeklyCount, hasMissedDay, newObjectiveDraft, prepareObjective, replaceArcRules, restartArc, setArcWeeklyCount } from "../services/arcUtils";
 import { ArcForm } from "./ArcForm";
 import { ArcMascot } from "./ArcMascot";
 import { ArcObjectiveFields } from "./ArcObjectiveFields";
@@ -278,16 +278,7 @@ function ActiveArc({ arc, update, onRestart }: { arc: Arc; update: (updater: (cu
   function updateWeeklyCount(rule: ArcWeeklyRule, change: (count: number) => number) {
     update((current) => {
       const targetWeek = weekKey(selectedArcDate(current.startDate, current.endDate, todayKey(), selectedDate));
-      return {
-        ...current,
-        weeklyCounts: {
-          ...current.weeklyCounts,
-          [targetWeek]: {
-            ...current.weeklyCounts?.[targetWeek],
-            [rule.id]: change(getWeeklyCount(current, targetWeek, rule)),
-          },
-        },
-      };
+      return setArcWeeklyCount(current, targetWeek, rule, change(getWeeklyCount(current, targetWeek, rule)));
     });
   }
 
