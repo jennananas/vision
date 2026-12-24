@@ -1,11 +1,40 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
 const server = await createServer({ optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true }, appType: "custom" });
 after(() => server.close());
 const { isRoutineActive } = await server.ssrLoadModule("/src/features/dashboard/types.ts");
 const { fetchEvents } = await server.ssrLoadModule("/src/features/dashboard/useGoogleCalendar.ts");
+const { TooltipProvider } = await server.ssrLoadModule("/src/components/ui/tooltip.tsx");
+const { DashboardPage } = await server.ssrLoadModule("/src/features/dashboard/DashboardPage.tsx");
+const { RoutinesPage } = await server.ssrLoadModule("/src/features/dashboard/RoutinesPage.tsx");
+
+test("le Dashboard affiche les indicateurs du board et une note sans bouton de suppression visible", () => {
+  const html = renderToStaticMarkup(createElement(TooltipProvider, null, createElement(DashboardPage, {
+    username: "Jen", goals: [], stats: { totalGoals: 2, totalSteps: 4, completedSteps: 1, percentage: 25 },
+    deadline: { month: "Mars", goals: [{ title: "Voyage" }] }, victoriesCount: 0,
+    arcs: [], setArcs() {}, routines: [], data: { tasks: [], routineChecks: {}, notes: [{ id: "n", text: "Une note", createdAt: "2026-12-24T12:00:00Z" }] }, setData() {}, onOpenSettings() {},
+    calendar: { connected: false, events: [], loading: false, error: null },
+  })));
+  assert.match(html, /Progression de l’année/);
+  assert.match(html, /Objectifs/);
+  assert.match(html, /Prochaine échéance/);
+  assert.match(html, /Mars/);
+  assert.match(html, /Une note/);
+  assert.doesNotMatch(html, /<button[^>]*aria-label="Supprimer la note"/);
+});
+
+test("une carte routine présente son titre, son horaire puis ses tâches", () => {
+  const html = renderToStaticMarkup(createElement(RoutinesPage, {
+    routines: [{ id: "r", name: "Matin", start: "06:00", end: "10:00", tasks: [{ id: "t", title: "Vitamines" }] }],
+    setRoutines() {},
+  }));
+  assert.ok(html.indexOf("Matin") < html.indexOf("06:00"));
+  assert.ok(html.indexOf("10:00") < html.indexOf("Vitamines"));
+});
 
 test("les horaires de routine incluent le début, excluent la fin et acceptent minuit", () => {
   assert.equal(isRoutineActive({ start: "06:00", end: "10:00" }, "06:00"), true);

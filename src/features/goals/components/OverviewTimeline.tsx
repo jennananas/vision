@@ -46,11 +46,15 @@ export function OverviewTimeline({ goals }: OverviewTimelineProps) {
       : currentYear > BOARD_YEAR
         ? 11
         : today.getMonth();
-  const firstVisibleMonth = Math.max(0, currentMonth - 2);
-  const lastVisibleMonth = Math.min(months.length - 1, currentMonth + 2);
-  const compactMonthCount = lastVisibleMonth - firstVisibleMonth + 1;
+        const compactMonthCount = 5;
+  const firstVisibleMonth = Math.min(
+  Math.max(0, currentMonth - 2),
+  months.length - compactMonthCount
+);
+ const lastVisibleMonth = firstVisibleMonth + compactMonthCount - 1;
+ 
   const compactProgress =
-    compactMonthCount === 1
+    compactMonthCount <= 1
       ? 0
       : ((currentMonth - firstVisibleMonth) / (compactMonthCount - 1)) * 100;
   const timelineStyle = {

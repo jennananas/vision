@@ -1,7 +1,8 @@
 import { useEffect, useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
 import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ContextMenu } from "radix-ui";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../../components/ui/collapsible";
-import { OverviewTimeline } from "../goals/components/OverviewTimeline";
+import { OverviewPanel } from "../goals/components/OverviewPanel";
 import type { Goal } from "../goals/types/goal";
 import type { Arc } from "../arcs/types/arc";
 import { weekKey } from "../arcs/services/arcDates";
@@ -100,11 +101,7 @@ export function DashboardPage({ username, goals, stats, deadline, victoriesCount
   return <main className="dashboard-page">
     <header className="dashboard-top">
       <div className="dashboard-greeting"><p className="dashboard-eyebrow">{dateLabel}</p><h1>Bonjour, {username}</h1><p>Commence doucement, une chose après l’autre.</p></div>
-      <section className="dashboard-progress" aria-label="Progression annuelle">
-        <div className="dashboard-progress-heading"><div><strong>Progression de l’année</strong><small>{stats.completedSteps} étapes cochées sur {stats.totalSteps}</small></div><b>{stats.percentage}<small>%</small></b></div>
-        <OverviewTimeline goals={goals} />
-        <div className="dashboard-progress-details"><span><strong>{stats.totalGoals}</strong> objectifs</span><span>Prochaine échéance : <strong>{deadline?.month ?? "—"}</strong>{deadline ? ` · ${deadline.goals.map((goal) => goal.title).join(", ")}` : ""}</span></div>
-      </section>
+      <OverviewPanel className="dashboard-progress" goals={goals} stats={stats} deadline={deadline} />
     </header>
     <div className="dashboard-kpis"><span>🌸 <strong>{streak} j</strong> série en cours</span><span>✦ <strong>{stats.percentage} %</strong> année</span><span>✓ <strong>{doneTasks}</strong> tâches faites</span><span>★ <strong>{victoriesCount}</strong> victoires</span></div>
     <div className="dashboard-now"><span><small>MAINTENANT</small><strong>{activeRoutines.length ? activeRoutines.map((routine) => routine.name).join(" · ") : "Rien à faire pour le moment"}</strong></span><span><small>ENSUITE</small><strong>{nextEvent ? `${new Date(nextEvent.start).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${nextEvent.title}` : calendar.connected ? "Pas d’autre événement aujourd’hui" : "Connecte ton agenda"}</strong></span></div>
@@ -144,7 +141,11 @@ export function DashboardPage({ username, goals, stats, deadline, victoriesCount
           {calendar.loading ? <p className="dashboard-muted" role="status">Chargement de ton agenda…</p> : !calendar.connected ? <><p className="dashboard-muted">Connecte ton compte Google pour retrouver tes événements ici.</p><button type="button" className="dashboard-secondary" onClick={onOpenSettings}>Ouvrir les paramètres</button></> : calendar.events.length ? <div className="dashboard-events">{calendar.events.map((event) => <div className="dashboard-event" key={event.id}><time>{event.allDay ? "Journée" : new Date(event.start).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</time><div><strong>{event.title}</strong><small>{event.allDay ? "Toute la journée" : `${new Date(event.start).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} – ${new Date(event.end).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`}{event.location ? ` · ${event.location}` : ""}</small></div></div>)}</div> : <p className="dashboard-muted">Aucun événement aujourd’hui.</p>}
         </Panel>
         <Panel title="Notes" meta={`${data.notes.length} note${data.notes.length === 1 ? "" : "s"}`}>
-          <div className="dashboard-notes">{data.notes.map((item) => <article key={item.id}><small>{new Date(item.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</small><p>{item.text}</p><button className="dashboard-icon-button" type="button" aria-label="Supprimer la note" onClick={() => setData((current) => ({ ...current, notes: current.notes.filter((entry) => entry.id !== item.id) }))}><Trash2 size={14} /></button></article>)}</div>
+          <div className="dashboard-notes">{data.notes.map((item) => <ContextMenu.Root key={item.id}>
+            <ContextMenu.Trigger asChild><article tabIndex={0} aria-label={`Note du ${new Date(item.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} : ${item.text}`}><small>{new Date(item.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</small><p>{item.text}</p></article></ContextMenu.Trigger>
+            <ContextMenu.Portal><ContextMenu.Content className="sidebar-context-menu"><ContextMenu.Item className="sidebar-context-item" onSelect={() => setData((current) => ({ ...current, notes: current.notes.filter((entry) => entry.id !== item.id) }))}>Supprimer la note</ContextMenu.Item></ContextMenu.Content></ContextMenu.Portal>
+          </ContextMenu.Root>)}</div>
+          {data.notes.length > 0 && <p className="dashboard-muted">Clic droit, appui long ou Maj + F10 sur une note pour la supprimer.</p>}
           <form onSubmit={(event) => { event.preventDefault(); if (!note.trim()) return; setData((current) => ({ ...current, notes: [{ id: newId(), text: note.trim(), createdAt: new Date().toISOString() }, ...current.notes] })); setNote(""); }}><textarea aria-label="Nouvelle note" placeholder="Une note à garder en mémoire…" maxLength={1000} value={note} onChange={(event) => setNote(event.target.value)} /><button className="dashboard-primary" type="submit" disabled={!note.trim()}>Épingler la note</button></form>
         </Panel>
       </div>

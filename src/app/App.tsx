@@ -22,7 +22,7 @@ import { Modal } from "../components/ui/Modal";
 import { GoalCard } from "../features/goals/components/GoalCard";
 import { GoalWallCard } from "../features/goals/components/GoalWallCard";
 import { GoalForm } from "../features/goals/components/GoalForm";
-import { OverviewTimeline } from "../features/goals/components/OverviewTimeline";
+import { OverviewPanel } from "../features/goals/components/OverviewPanel";
 import { BilanPage } from "../features/bilan/components/BilanPage";
 import { VictoriesPage } from "../features/victories/components/VictoriesPage";
 import { YearInPixelsPage } from "../features/year-in-pixels/components/YearInPixelsPage";
@@ -280,7 +280,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
     [filteredGoals, goalSearch],
   );
   const displayedGoals =
-    page === "home" && goalView === "wall" ? boardGoals : gridGoals;
+    page === "goal" && goalView === "wall" ? boardGoals : gridGoals;
   const sortedGoals = useMemo(() => {
     const direction = sortDirection === "asc" ? 1 : -1;
     return [...gridGoals].sort((left, right) => {
@@ -531,40 +531,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
               </div>
             </section>
 
-            <section
-              className="overview-panel"
-              aria-label="Progression annuelle"
-            >
-              <div className="overview-main">
-                <div className="overview-progress-summary">
-                  <div className="overall-number">
-                    {stats.percentage}
-                    <span>%</span>
-                  </div>
-                  <div className="overview-progress-copy">
-                    <strong>Progression de l’année</strong>
-                    <span>
-                      {stats.completedSteps} étapes cochées sur{" "}
-                      {stats.totalSteps}
-                    </span>
-                  </div>
-                </div>
-                <OverviewTimeline goals={goals} />
-              </div>
-              <div className="overview-stat overview-stat--rose">
-                <span className="overview-stat-label font-bold">Objectifs</span>
-                <strong>{stats.totalGoals}</strong>
-                <span>à accomplir en {BOARD_YEAR}</span>
-              </div>
-              <div className="overview-stat overview-stat--blue">
-                <span className="overview-stat-label font-bold">Prochaine échéance</span>
-                <strong>{upcomingDeadline?.month ?? "—"}</strong>
-                <span>
-                  {upcomingDeadline?.goals.map((goal) => goal.title).join(", ") ??
-                    "Aucune échéance"}
-                </span>
-              </div>
-            </section>
+            <OverviewPanel goals={goals} stats={stats} deadline={upcomingDeadline} />
 
             <section className="goals-section">
               <div className="goals-heading">
@@ -572,7 +539,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
                   <h2>
                     {page === "archive"
                       ? "Mes petites victoires"
-                      : page === "home" && goalView === "wall"
+                      : page === "goal" && goalView === "wall"
                         ? "Mon mur de rêves"
                         : "Mes objectifs"}{" "}
                     <span>✧</span>
@@ -594,7 +561,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
                 </div>
               </div>
 
-              {!(page === "home" && goalView === "wall") && (
+              {!(page === "goal" && goalView === "wall") && (
                 <div
                   className="goal-search"
                   role="search"
@@ -656,7 +623,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
                       </option>
                     ))}
                   </select>
-                  {!(page === "home" && goalView === "wall") && (
+                  {!(page === "goal" && goalView === "wall") && (
                     <div className="goal-sort-controls">
                       <select
                         className="category-filter goal-sort-select"
@@ -701,7 +668,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
                     {displayedGoals.length}{" "}
                     {displayedGoals.length > 1 ? "objectifs" : "objectif"}
                   </span>
-                  {page === "home" && (
+                  {page === "goal" && (
                     <div className="goal-view-tabs" role="group" aria-label="Affichage des objectifs">
                       <button
                         className={`goal-view-tab${goalView === "grid" ? " is-selected" : ""}`}
@@ -728,7 +695,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
               </div>
 
               {displayedGoals.length > 0 ? (
-                page === "home" && goalView === "wall" ? (
+                page === "goal" && goalView === "wall" ? (
                   <div className="goal-wall">
                     <div className="goal-wall-column">
                       <div className="goal-wall-decorations">
@@ -838,18 +805,18 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
                 <div className="empty-state">
                   <span>✿</span>
                   <h3>
-                    {!(page === "home" && goalView === "wall") && goalSearch.trim()
+                    {!(page === "goal" && goalView === "wall") && goalSearch.trim()
                       ? "Aucun résultat"
                       : "Tout commence par une intention."}
                   </h3>
                   <p>
-                    {page === "home" && goalView === "wall"
+                    {page === "goal" && goalView === "wall"
                       ? "Aucun objectif sur le board. Tu peux en ajouter depuis la grille."
                       : goalSearch.trim()
                         ? "Aucun objectif ne correspond à ta recherche ou aux filtres."
                         : "Aucun objectif dans cette vue pour le moment."}
                   </p>
-                  {!(page === "home" && goalView === "wall") && goalSearch.trim() ? (
+                  {!(page === "goal" && goalView === "wall") && goalSearch.trim() ? (
                     <button
                       className="button button--ghost"
                       type="button"
@@ -857,7 +824,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
                     >
                       Effacer la recherche
                     </button>
-                  ) : page === "home" ? (
+                  ) : page === "goal" ? (
                     <button
                       className="button button--primary"
                       onClick={openNewGoalForm}
@@ -865,7 +832,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
                       Créer un objectif <ArrowUpRight size={16} />
                     </button>
                   ) : null}
-                  {page === "home" && goalView === "wall" && (
+                  {page === "goal" && goalView === "wall" && (
                     <button
                       className="button button--ghost"
                       onClick={openPinGoalsPicker}
@@ -891,7 +858,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
         )}
         </SidebarInset>
 
-      {(page === "home" || page === "archive") && (
+      {(page === "goal" || page === "archive") && (
         <button
           className="floating-add"
           onClick={openNewGoalForm}
@@ -987,7 +954,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
                 onClick={() => {
                   resetGoals();
                   setIsResetOpen(false);
-                  setPage("home");
+                  setPage("goal");
                   setFilter("all");
                   setGoalSearch("");
                 }}

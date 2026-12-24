@@ -3,16 +3,17 @@ import {
   CalendarDays,
   Grid3X3,
   Heart,
+  Goal,
   House,
   Orbit,
   Sparkles,
   ListChecks,
-  LayoutDashboard,
+  
 } from "lucide-react";
 
 export const navigationItems = [
-  { page: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { page: "home", label: "Mon board", icon: House },
+  { page: "dashboard", label: "Dashboard", icon: House },
+  { page: "goal", label: "Goals", icon: Goal },
   { page: "routines", label: "Routines", icon: ListChecks },
   { page: "pixels", label: "Year in pixels", icon: Grid3X3 },
   { page: "arcs", label: "Arcs", icon: Orbit },

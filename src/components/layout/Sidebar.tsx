@@ -41,7 +41,7 @@ export function Sidebar({ active, hiddenPages, isSaving, onNavigate, onHide, onO
           href="#"
           onClick={(event) => {
             event.preventDefault();
-            const target = availablePage("home", hiddenPages);
+            const target = availablePage("goal", hiddenPages);
             if (target) navigate(target);
           }}
         >

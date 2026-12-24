@@ -1,17 +1,34 @@
-.dashboard-page { max-width: 1500px; margin: 0 auto; padding: 34px clamp(20px, 3vw, 48px) 70px; color: var(--midnight); }
-.dashboard-top { display: grid; grid-template-columns: minmax(240px, .75fr) minmax(440px, 1.25fr); gap: 30px; align-items: start; }
+.dashboard-page { width: 100%; min-width: 0; max-width: 1500px; margin: 0 auto; padding: 34px clamp(20px, 3vw, 48px) 70px; color: var(--midnight); container: dashboard / inline-size; }
+.dashboard-top { display: grid; grid-template-columns: minmax(180px, .75fr) minmax(0, 1.65fr); gap: 24px; align-items: stretch; }
+.dashboard-greeting { display: flex; min-width: 0; flex-direction: column; justify-content: center; }
 .dashboard-greeting h1, .dashboard-heading h1 { margin: 7px 0; color: var(--theme-primary, #6d467d); font-size: clamp(30px, 3vw, 46px); line-height: 1.1; }
+.dashboard-greeting h1 { overflow-wrap: anywhere; }
 .dashboard-greeting > p:last-child, .dashboard-heading p { color: var(--theme-muted, #86768d); }
 .dashboard-eyebrow { margin: 0; font-size: 10px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: var(--theme-muted, #86768d); }
-.dashboard-progress, .dashboard-card { background: var(--theme-surface, rgba(255,255,255,.92)); border: 1px solid var(--theme-line, #eee0ee); border-radius: 20px; padding: 20px; }
-.dashboard-progress-heading, .dashboard-card-heading, .dashboard-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
-.dashboard-progress-heading > div { display: grid; gap: 4px; }
-.dashboard-progress-heading small, .dashboard-progress-details { font-size: 12px; color: #897a92; }
-.dashboard-progress-heading b { color: var(--theme-primary, #754d84); font-size: 34px; line-height: 1; }
-.dashboard-progress-heading b small { font-size: 15px; }
-.dashboard-progress .overview-timeline { margin: 16px 0 10px; }
-.dashboard-progress .overview-timeline-milestone { display: none; }
-.dashboard-progress-details { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.dashboard-card { background: var(--theme-surface, rgba(255,255,255,.92)); border: 1px solid var(--theme-line, #eee0ee); border-radius: 20px; padding: 20px; }
+.dashboard-card-heading, .dashboard-heading { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+.dashboard-progress.overview-panel { min-width: 0; height: 100%; grid-template-columns: minmax(140px, 1.45fr) minmax(65px, .55fr) minmax(90px, .8fr); gap: 6px; margin: 0; padding: 6px; }
+.dashboard-progress .overview-main { grid-column: auto; padding: 2px; }
+.dashboard-progress .overview-progress-summary { gap: 7px; }
+.dashboard-progress .overall-number { font-size: 34px; letter-spacing: -1px; }
+.dashboard-progress .overall-number span { font-size: 18px; }
+.dashboard-progress .overview-progress-copy { gap: 1px; }
+.dashboard-progress .overview-progress-copy strong { font-size: 10px; line-height: 1.2; }
+.dashboard-progress .overview-progress-copy span { font-size: 9px; line-height: 1.2; }
+.dashboard-progress .overview-timeline { width: 100%; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); min-height: 0; margin: 4px 0 0; }
+.dashboard-progress .overview-timeline::before { top: 26px; right: var(--compact-timeline-inset); left: var(--compact-timeline-inset); background: linear-gradient(to right, var(--rosewood) 0%, var(--rosewood) var(--compact-timeline-progress), #f0d7d9 var(--compact-timeline-progress), #f0d7d9 100%); }
+.dashboard-progress .overview-timeline-month { gap: 1px; }
+.dashboard-progress .overview-timeline-month:not(.is-window) { display: none; }
+.dashboard-progress .overview-timeline-label { height: 12px; font-size: 9px; line-height: 12px; }
+.dashboard-progress .overview-timeline-marker { width: 26px; height: 26px; flex-basis: 26px; }
+.dashboard-progress .overview-timeline-marker::before { width: 14px; height: 14px; }
+.dashboard-progress .overview-timeline-month.has-goals .overview-timeline-marker::before { width: 17px; height: 17px; }
+.dashboard-progress .overview-timeline-month.is-complete .overview-timeline-marker::before { width: 19px; height: 19px; }
+.dashboard-progress .overview-timeline-milestone { min-height: 9px; font-size: 8px; line-height: 9px; }
+.dashboard-progress .overview-stat { min-height: 0; gap: 2px; padding: 6px 8px; border-radius: 10px; }
+.dashboard-progress .overview-stat-label, .dashboard-progress .overview-stat > span:last-child { font-size: 9px; line-height: 1.2; }
+.dashboard-progress .overview-stat strong { font-size: 16px; }
+.dashboard-progress .overview-stat--blue > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dashboard-kpis { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0; }
 .dashboard-kpis > span { background: var(--theme-surface, #fff); border: 1px solid var(--theme-line, #f0e2ef); border-radius: 999px; padding: 7px 13px; font-size: 12px; }
 .dashboard-now { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; background: var(--theme-soft, #f3eaf6); border-radius: 20px; padding: 22px 26px; margin-bottom: 20px; }
@@ -50,14 +67,14 @@
 .dashboard-task-row { display: flex; align-items: center; border-bottom: 1px solid #f0e8f0; }
 .dashboard-task-row .dashboard-check { flex: 1; border: 0; }
 .dashboard-arc-rules { margin-top: 20px; }
-.dashboard-notes { display: grid; gap: 8px; margin-bottom: 12px; }
-.dashboard-notes article { position: relative; border-radius: 12px; padding: 12px; background: #fce4ee; overflow-wrap: anywhere; }
-.dashboard-notes article:nth-child(3n+2) { background: #e0efff; }
-.dashboard-notes article:nth-child(3n) { background: #fff0d6; }
+.dashboard-notes { display: grid; gap: 12px; margin: 4px 3px 16px; }
+.dashboard-notes article { position: relative; border-radius: 5px; padding: 13px 15px; background: #fce4ee; box-shadow: 0 4px 9px rgba(70, 46, 69, .14); overflow-wrap: anywhere; transform: rotate(-1deg); }
+.dashboard-notes article:nth-child(3n+2) { background: #e0efff; transform: rotate(1deg); }
+.dashboard-notes article:nth-child(3n) { background: #fff0d6; transform: rotate(-.6deg); }
+.dashboard-notes article:focus-visible { outline: 2px solid var(--theme-primary, #754d84); outline-offset: 3px; }
 :root[data-palette="night"] .dashboard-notes article { background: var(--theme-soft); }
 .dashboard-notes small { font-size: 10px; font-weight: 700; }
-.dashboard-notes p { margin: 5px 25px 0 0; white-space: pre-wrap; font-size: 12px; }
-.dashboard-notes button { position: absolute; right: 7px; top: 7px; }
+.dashboard-notes p { margin: 5px 0 0; white-space: pre-wrap; font-family: "Segoe Print", "Bradley Hand", cursive; font-size: 13px; line-height: 1.5; }
 .dashboard-events { display: grid; gap: 7px; }
 .dashboard-event { display: grid; grid-template-columns: 58px 1fr; gap: 8px; align-items: center; font-size: 11px; }
 .dashboard-event time { font-weight: 700; }
@@ -66,11 +83,17 @@
 .dashboard-card form > .dashboard-primary { margin-top: 8px; }
 .routines-page .dashboard-heading { margin-bottom: 24px; }
 .routine-list { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); margin-top: 16px; }
-.routine-list ul { padding-left: 20px; font-size: 13px; line-height: 1.9; }
+.routine-card .dashboard-card-heading { border-bottom: 1px solid var(--theme-line, #eee4ef); padding-bottom: 14px; }
+.routine-card .dashboard-card-heading h2 { margin: 0 0 6px; }
+.routine-card .dashboard-card-heading .dashboard-actions { margin-top: 0; }
+.routine-card ul { display: grid; gap: 9px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.routine-card li { display: flex; align-items: flex-start; gap: 8px; overflow-wrap: anywhere; }
+.routine-card li::before { width: 16px; height: 16px; flex: 0 0 16px; margin-top: 1px; background: url("@/assets/fleur-de-cerisier.png") center / contain no-repeat; content: ""; }
 .routine-form { display: grid; gap: 12px; max-width: 640px; }
 .routine-form label { display: grid; gap: 5px; font-size: 12px; font-weight: 700; }
 .routine-form fieldset { display: grid; gap: 8px; padding: 0; border: 0; }
 .routine-form legend { font-size: 12px; font-weight: 700; margin-bottom: 8px; }
 .routine-times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-@media (max-width: 1000px) { .dashboard-top { grid-template-columns: 1fr; } }
+@container dashboard (max-width: 640px) { .dashboard-top { grid-template-columns: minmax(0, 1fr); gap: 16px; } .dashboard-progress.overview-panel { height: auto; } }
+@container dashboard (max-width: 380px) { .dashboard-progress.overview-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .dashboard-progress .overview-main { grid-column: 1 / -1; } .dashboard-progress .overview-stat { min-height: 56px; } }
 @media (max-width: 700px) { .dashboard-columns, .dashboard-now { grid-template-columns: 1fr; } .dashboard-now > span + span { border-left: 0; border-top: 1px dotted #cdb6d2; padding: 14px 0 0; } .dashboard-heading { align-items: flex-start; flex-direction: column; } }
