@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
-import Banner from "/inspo/motivation-banner.jpg";
+import Banner from "@/assets/motivation-banner.jpg";
 import {
   ArrowUpRight,
   ArrowUp,
