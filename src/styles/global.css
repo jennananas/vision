@@ -66,8 +66,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .app-sidebar-brand-name { white-space: nowrap; }
 .app-sidebar-content { padding: 14px 10px; }
 .app-sidebar-group { padding: 0; }
-.app-sidebar [data-sidebar="menu-button"] { height: 42px; gap: 13px; border-radius: 13px; padding: 10px 12px; color: #686a74; font-size: 13px; }
+.app-sidebar [data-sidebar="menu-button"] { height: 42px; gap: 13px; border-radius: 13px; padding: 10px 12px; color: #686a74; font-size: 13px; margin-bottom: 4px }
 .app-sidebar [data-sidebar="menu-button"][data-active="true"] { color: var(--rosewood); background: #f9dfe4; font-weight: 700; }
+.sidebar-context-menu { z-index: 100; min-width: 180px; padding: 5px; border: 1px solid #e9ddda; border-radius: 10px; background: #fffaf6; box-shadow: var(--shadow); }
+.sidebar-context-item { display: flex; align-items: center; gap: 8px; border-radius: 6px; padding: 9px; color: #625e65; font-size: 12px; cursor: pointer; outline: none; }
+.sidebar-context-item[data-highlighted] { color: var(--rosewood); background: #f9dfe4; }
+.sidebar-context-item[data-disabled] { opacity: .5; cursor: wait; }
 .app-sidebar-footer { margin-top: auto; gap: 12px; padding: 10px; }
 .app-sidebar-note { border-radius: 16px; padding: 16px; color: #85816f; background: rgba(255,247,230,.8); }
 .app-sidebar-note > span { color: var(--sage); font-size: 22px; }
@@ -361,6 +365,14 @@ h1 { margin: 0; color: var(--rosewood); font-family: 'Playfair Display', serif; 
 .profile-form { display: grid; width: 100%; gap: 9px; }
 .profile-form button { margin-top: 6px; }
 .profile-form button:disabled { cursor: wait; opacity: .65; }
+.profile-hidden-pages { width: 100%; margin-top: 8px; border-top: 1px solid #e9ddda; padding-top: 14px; }
+.profile-hidden-pages h3 { margin: 0 0 8px; color: #625e65; font-size: 12px; font-weight: 700; }
+.profile-hidden-pages p { margin: 0; color: #88818a; font-size: 12px; }
+.profile-hidden-pages ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.profile-hidden-pages li { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #625e65; font-size: 12px; }
+.profile-hidden-pages button { border: 1px solid #e9ddda; border-radius: 8px; padding: 7px 10px; color: var(--rosewood); background: white; font-size: 11px; }
+.profile-hidden-pages button:disabled { cursor: wait; opacity: .65; }
+.no-visible-pages { margin-top: 42px; color: #625e65; font-size: 14px; }
 .profile-settings .storage-error, .profile-feedback { width: 100%; }
 .profile-sign-out { display: inline-flex; align-items: center; gap: 7px; margin-top: 5px; border: 1px solid #e9ddda; border-radius: 9px; padding: 9px 13px; color: #8c3d47; background: white; cursor: pointer; font: inherit; font-size: 11px; }
 .form-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 6px; }

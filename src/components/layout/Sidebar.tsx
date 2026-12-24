@@ -1,13 +1,6 @@
-import {
-  Archive,
-  Orbit,
-  CalendarDays,
-  Flower2,
-  Grid3X3,
-  House,
-  Settings,
-  Sparkles,
-} from "lucide-react";
+import { EyeOff, Flower2, Settings } from "lucide-react";
+import { ContextMenu } from "radix-ui";
+import { availablePage, navigationItems, type Page } from "./navigation";
 import {
   Sidebar as ShadcnSidebar,
   SidebarContent,
@@ -23,24 +16,16 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
-type Page = "home" | "archive" | "victories" | "bilan" | "pixels" | "arcs";
-
 interface SidebarProps {
-  active: Page;
+  active: Page | null;
+  hiddenPages: Page[];
+  isSaving: boolean;
   onNavigate: (page: Page) => void;
+  onHide: (page: Page) => void;
   onOpenProfile: () => void;
 }
 
-const navigationItems = [
-  { page: "home", label: "Mon board", icon: House },
-  { page: "pixels", label: "Year in pixels", icon: Grid3X3 },
-  { page: "arcs", label: "Arcs", icon: Orbit },
-  { page: "victories", label: "Victoires", icon: Sparkles },
-  { page: "archive", label: "Archives", icon: Archive },
-  { page: "bilan", label: "Bilan", icon: CalendarDays },
-] satisfies { page: Page; label: string; icon: typeof House }[];
-
-export function Sidebar({ active, onNavigate, onOpenProfile }: SidebarProps) {
+export function Sidebar({ active, hiddenPages, isSaving, onNavigate, onHide, onOpenProfile }: SidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar();
 
   function navigate(page: Page) {
@@ -56,7 +41,8 @@ export function Sidebar({ active, onNavigate, onOpenProfile }: SidebarProps) {
           href="#"
           onClick={(event) => {
             event.preventDefault();
-            navigate("home");
+            const target = availablePage("home", hiddenPages);
+            if (target) navigate(target);
           }}
         >
           <span className="app-sidebar-brand-mark">
@@ -77,16 +63,33 @@ export function Sidebar({ active, onNavigate, onOpenProfile }: SidebarProps) {
         <SidebarGroup className="app-sidebar-group">
           <SidebarGroupContent>
             <SidebarMenu>
-              {navigationItems.map(({ page, label, icon: Icon }) => (
+              {navigationItems.filter(({ page }) => !hiddenPages.includes(page)).map(({ page, label, icon: Icon }) => (
                 <SidebarMenuItem key={page}>
-                  <SidebarMenuButton
-                    isActive={active === page}
-                    tooltip={label}
-                    onClick={() => navigate(page)}
-                  >
-                    <Icon />
-                    <span>{label}</span>
-                  </SidebarMenuButton>
+                  <ContextMenu.Root>
+                    <ContextMenu.Trigger asChild>
+                      <div>
+                        <SidebarMenuButton
+                          isActive={active === page}
+                          tooltip={label}
+                          onClick={() => navigate(page)}
+                        >
+                          <Icon />
+                          <span>{label}</span>
+                        </SidebarMenuButton>
+                      </div>
+                    </ContextMenu.Trigger>
+                    <ContextMenu.Portal>
+                      <ContextMenu.Content className="sidebar-context-menu">
+                        <ContextMenu.Item
+                          className="sidebar-context-item"
+                          disabled={isSaving}
+                          onSelect={() => onHide(page)}
+                        >
+                          <EyeOff size={16} /> Masquer le module
+                        </ContextMenu.Item>
+                      </ContextMenu.Content>
+                    </ContextMenu.Portal>
+                  </ContextMenu.Root>
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
@@ -99,7 +102,10 @@ export function Sidebar({ active, onNavigate, onOpenProfile }: SidebarProps) {
           <SidebarMenuItem>
             <SidebarMenuButton
               tooltip="Profil et paramètres"
-              onClick={onOpenProfile}
+              onClick={() => {
+                if (isMobile) setOpenMobile(false);
+                onOpenProfile();
+              }}
             >
               <Settings />
               <span>Profil et paramètres</span>

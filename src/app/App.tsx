@@ -10,6 +10,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { Sidebar } from "../components/layout/Sidebar";
+import { availablePage, type Page } from "../components/layout/navigation";
 import {
   SidebarInset,
   SidebarProvider,
@@ -30,6 +31,7 @@ import { useVictories } from "../features/victories/hooks/useVictories";
 import { useUserDocument } from "../hooks/useUserDocument";
 import { useAuthSession } from "../features/auth/hooks/useAuthSession";
 import { useProfile } from "../features/auth/hooks/useProfile";
+import { useHiddenPages } from "../features/auth/hooks/useHiddenPages";
 import { SignInPage } from "../features/auth/components/SignInPage";
 import { ProfileSettings } from "../features/auth/components/ProfileSettings";
 import { isSupabaseConfigured } from "../lib/supabase";
@@ -42,7 +44,6 @@ import {
 } from "../features/goals/types/goal";
 
 type Filter = "all" | "active" | "done";
-type Page = "home" | "archive" | "victories" | "bilan" | "pixels" | "arcs";
 const goalSortOptions = [
   { value: "deadline", label: "Date d’échéance" },
   { value: "status", label: "Statut" },
@@ -125,6 +126,7 @@ export default function App() {
 
   return (
     <AuthenticatedApp
+      key={session.user.id}
       userId={session.user.id}
       onSignOut={() => void signOut()}
     />
@@ -144,6 +146,14 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
     uploadAvatar,
     updateUsername,
   } = useProfile(userId);
+  const {
+    hiddenPages,
+    isLoading: areHiddenPagesLoading,
+    loadError: hiddenPagesLoadError,
+    saveError: hiddenPagesSaveError,
+    isSaving: areHiddenPagesSaving,
+    setPageHidden,
+  } = useHiddenPages(userId);
   const {
     goals,
     stats,
@@ -182,7 +192,8 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
     DEFAULT_CROP_ASPECT_RATIO,
   );
   const [isResetOpen, setIsResetOpen] = useState(false);
-  const [page, setPage] = useState<Page>("home");
+  const [requestedPage, setPage] = useState<Page | null>("home");
+  const page = availablePage(requestedPage, hiddenPages);
   const [filter, setFilter] = useState<Filter>("all");
   const [categoryFilter, setCategoryFilter] = useState<GoalCategory | null>(
     null,
@@ -196,7 +207,16 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
   const [wallQuoteDraft, setWallQuoteDraft] = useState("");
   const [isEditingWallQuote, setIsEditingWallQuote] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const persistenceError = storageError ?? victoriesError ?? wallQuoteError;
+  const persistenceError = hiddenPagesSaveError ?? storageError ?? victoriesError ?? wallQuoteError;
+
+  async function changePageVisibility(target: Page, hidden: boolean) {
+    const saved = await setPageHidden(target, hidden);
+    if (!saved) return;
+    const nextHiddenPages = hidden
+      ? [...hiddenPages, target]
+      : hiddenPages.filter((item) => item !== target);
+    setPage((current) => availablePage(availablePage(current, hiddenPages), nextHiddenPages));
+  }
 
   const availableCategories = useMemo(
     () => [...new Set([...goalCategories, ...goals.map((goal) => goal.category)])],
@@ -371,11 +391,25 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
     isProfileLoading ||
     areGoalsLoading ||
     areVictoriesLoading ||
-    isWallQuoteLoading
+    isWallQuoteLoading ||
+    areHiddenPagesLoading
   ) {
     return (
       <main className="auth-page">
         <p role="status">Chargement de tes données…</p>
+      </main>
+    );
+  }
+
+  if (hiddenPagesLoadError) {
+    return (
+      <main className="auth-page">
+        <section className="auth-card">
+          <h1>Impossible de charger tes modules</h1>
+          <p className="storage-error" role="alert">{hiddenPagesLoadError}</p>
+          <button type="button" onClick={() => window.location.reload()}>Réessayer</button>
+          <button type="button" onClick={onSignOut}>Se déconnecter</button>
+        </section>
       </main>
     );
   }
@@ -407,6 +441,9 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
       >
         <Sidebar
           active={page}
+          hiddenPages={hiddenPages}
+          isSaving={areHiddenPagesSaving}
+          onHide={(target) => void changePageVisibility(target, true)}
           onOpenProfile={() => setIsProfileOpen(true)}
           onNavigate={(nextPage) => {
             setPage(nextPage);
@@ -432,7 +469,9 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
           </p>
         )}
 
-        {page === "pixels" || page === "arcs" ? null : page === "bilan" ? (
+        {page === null ? (
+          <p className="no-visible-pages">Tous les modules sont masqués. Réactive-les dans Profil et paramètres.</p>
+        ) : page === "pixels" || page === "arcs" ? null : page === "bilan" ? (
           <BilanPage goals={goals} victories={victories} />
         ) : page === "victories" ? (
           <VictoriesPage victories={victories} addVictory={addVictory} />
@@ -901,7 +940,10 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
         >
           <ProfileSettings
             profile={profile}
-            error={profileError}
+            error={hiddenPagesSaveError ?? profileError}
+            hiddenPages={hiddenPages}
+            isSavingPages={areHiddenPagesSaving}
+            onRestorePage={(target) => void changePageVisibility(target, false)}
             onUploadAvatar={uploadAvatar}
             onUpdateUsername={updateUsername}
             onSignOut={onSignOut}

@@ -1,10 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Camera, LogOut, Save } from "lucide-react";
 import type { UserProfile } from "../hooks/useProfile";
+import { navigationItems, type Page } from "../../../components/layout/navigation";
 
 interface ProfileSettingsProps {
   profile: UserProfile;
   error: string | null;
+  hiddenPages: Page[];
+  isSavingPages: boolean;
+  onRestorePage: (page: Page) => void;
   onUploadAvatar: (file: File) => Promise<string | null>;
   onUpdateUsername: (username: string) => Promise<string | null>;
   onSignOut: () => void;
@@ -13,6 +17,9 @@ interface ProfileSettingsProps {
 export function ProfileSettings({
   profile,
   error,
+  hiddenPages,
+  isSavingPages,
+  onRestorePage,
   onUploadAvatar,
   onUpdateUsername,
   onSignOut,
@@ -92,12 +99,31 @@ export function ProfileSettings({
         </button>
       </form>
 
+      <section className="profile-hidden-pages" aria-labelledby="hidden-pages-title">
+        <h3 id="hidden-pages-title">Modules masqués</h3>
+        {hiddenPages.length === 0 ? (
+          <p>Aucun module masqué.</p>
+        ) : (
+          <ul>
+            {navigationItems.filter(({ page }) => hiddenPages.includes(page)).map(({ page, label }) => (
+              <li key={page}>
+                <span>{label}</span>
+                <button type="button" disabled={isSavingPages} onClick={() => onRestorePage(page)}>
+                  Réactiver
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {isSavingPages && <p role="status">Enregistrement des modules…</p>}
+      </section>
+
       {(feedback || error) && (
         <p className={error ? "storage-error" : "profile-feedback"} role={error ? "alert" : "status"}>
           {error ?? feedback}
         </p>
       )}
-      <button className="profile-sign-out" type="button" onClick={onSignOut}>
+      <button className="profile-sign-out" type="button" disabled={isSavingPages} onClick={onSignOut}>
         <LogOut size={16} /> Se déconnecter
       </button>
     </div>
