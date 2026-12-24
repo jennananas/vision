@@ -8,6 +8,7 @@ import {
   Image,
   Plus,
   RotateCcw,
+  Search,
 } from "lucide-react";
 import { Sidebar } from "../components/layout/Sidebar";
 import { availablePage, type Page } from "../components/layout/navigation";
@@ -27,6 +28,7 @@ import { VictoriesPage } from "../features/victories/components/VictoriesPage";
 import { YearInPixelsPage } from "../features/year-in-pixels/components/YearInPixelsPage";
 import { ArcsPage } from "../features/arcs/components/ArcsPage";
 import { useGoals } from "../features/goals/hooks/useGoals";
+import { searchGoals } from "../features/goals/services/goalSearch";
 import { useVictories } from "../features/victories/hooks/useVictories";
 import { useUserDocument } from "../hooks/useUserDocument";
 import { useAuthSession } from "../features/auth/hooks/useAuthSession";
@@ -207,6 +209,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
   const [goalSortBy, setGoalSortBy] = useState<GoalSortBy>("deadline");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [goalView, setGoalView] = useState<"grid" | "wall">("grid");
+  const [goalSearch, setGoalSearch] = useState("");
   const [expandedWallGoalId, setExpandedWallGoalId] = useState<string | null>(
     null,
   );
@@ -260,11 +263,15 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
     () => filteredGoals.filter((goal) => goal.isOnBoard === false),
     [filteredGoals],
   );
+  const gridGoals = useMemo(
+    () => searchGoals(filteredGoals, goalSearch),
+    [filteredGoals, goalSearch],
+  );
   const displayedGoals =
-    page === "home" && goalView === "wall" ? boardGoals : filteredGoals;
+    page === "home" && goalView === "wall" ? boardGoals : gridGoals;
   const sortedGoals = useMemo(() => {
     const direction = sortDirection === "asc" ? 1 : -1;
-    return [...filteredGoals].sort((left, right) => {
+    return [...gridGoals].sort((left, right) => {
       if (goalSortBy === "deadline") {
         const leftDeadline = left.deadline || `${BOARD_YEAR}-12-31`;
         const rightDeadline = right.deadline || `${BOARD_YEAR}-12-31`;
@@ -287,7 +294,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
       };
       return direction * (getStatusOrder(left) - getStatusOrder(right));
     });
-  }, [filteredGoals, goalSortBy, sortDirection]);
+  }, [gridGoals, goalSortBy, sortDirection]);
 
   function startWallQuoteEdit() {
     setWallQuoteDraft(wallQuote);
@@ -455,6 +462,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
             setPage(nextPage);
             setFilter("all");
             setCategoryFilter(null);
+            setGoalSearch("");
           }}
         />
         <SidebarInset className="main-content">
@@ -567,6 +575,23 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
                 </div>
               </div>
 
+              {!(page === "home" && goalView === "wall") && (
+                <div
+                  className="goal-search"
+                  role="search"
+                  aria-label="Rechercher des objectifs"
+                >
+                  <Search size={16} aria-hidden="true" />
+                  <input
+                    type="search"
+                    aria-label="Rechercher par titre ou description"
+                    placeholder="Rechercher un objectif…"
+                    value={goalSearch}
+                    onChange={(event) => setGoalSearch(event.target.value)}
+                  />
+                </div>
+              )}
+
               <div className="filter-row">
                 <div className="filter-controls">
                   <div
@@ -653,7 +678,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
                   )}
                 </div>
                 <div className="filter-tools">
-                  <span className="goal-count">
+                  <span className="goal-count" aria-live="polite">
                     {displayedGoals.length}{" "}
                     {displayedGoals.length > 1 ? "objectifs" : "objectif"}
                   </span>
@@ -793,20 +818,34 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
               ) : (
                 <div className="empty-state">
                   <span>✿</span>
-                  <h3>Tout commence par une intention.</h3>
+                  <h3>
+                    {!(page === "home" && goalView === "wall") && goalSearch.trim()
+                      ? "Aucun résultat"
+                      : "Tout commence par une intention."}
+                  </h3>
                   <p>
                     {page === "home" && goalView === "wall"
                       ? "Aucun objectif sur le board. Tu peux en ajouter depuis la grille."
-                      : "Aucun objectif dans cette vue pour le moment."}
+                      : goalSearch.trim()
+                        ? "Aucun objectif ne correspond à ta recherche ou aux filtres."
+                        : "Aucun objectif dans cette vue pour le moment."}
                   </p>
-                  {page === "home" && (
+                  {!(page === "home" && goalView === "wall") && goalSearch.trim() ? (
+                    <button
+                      className="button button--ghost"
+                      type="button"
+                      onClick={() => setGoalSearch("")}
+                    >
+                      Effacer la recherche
+                    </button>
+                  ) : page === "home" ? (
                     <button
                       className="button button--primary"
                       onClick={openNewGoalForm}
                     >
                       Créer un objectif <ArrowUpRight size={16} />
                     </button>
-                  )}
+                  ) : null}
                   {page === "home" && goalView === "wall" && (
                     <button
                       className="button button--ghost"
@@ -931,6 +970,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
                   setIsResetOpen(false);
                   setPage("home");
                   setFilter("all");
+                  setGoalSearch("");
                 }}
               >
                 Réinitialiser le board
