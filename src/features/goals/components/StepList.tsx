@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { ScrollArea } from '../../../components/ui/scroll-area';
 import type { GoalStep } from '../types/goal';
 
 interface StepListProps {
@@ -12,8 +13,8 @@ export function StepList({ steps, onToggle, compact = false }: StepListProps) {
     return <p className="empty-steps">Ajoute quelques petites étapes pour commencer.</p>;
   }
 
-  return (
-    <ul className={`step-list ${compact ? 'step-list--compact' : ''}`}>
+  const list = (
+    <ul className={`step-list${compact ? ' step-list--compact' : ''}`}>
       {steps.map((step) => (
         <li key={step.id}>
           <button
@@ -29,4 +30,8 @@ export function StepList({ steps, onToggle, compact = false }: StepListProps) {
       ))}
     </ul>
   );
+
+  return steps.length > 5
+    ? <ScrollArea className="step-scroll-area" type="auto">{list}</ScrollArea>
+    : list;
 }

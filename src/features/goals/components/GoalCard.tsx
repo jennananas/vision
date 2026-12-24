@@ -94,7 +94,7 @@ export function GoalCard({
   function handleClick(event: MouseEvent<HTMLElement>) {
     if (
       !onCollapse ||
-      (event.target instanceof Element && event.target.closest("button"))
+      (event.target instanceof Element && event.target.closest("button, .goal-steps-wrap"))
     ) {
       return;
     }
