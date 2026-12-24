@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { isPage, type Page } from "../../../components/layout/navigation";
+import { normalizeHiddenPages, type Page } from "../../../components/layout/navigation";
 import { supabase } from "../../../lib/supabase";
 
 export function useHiddenPages(userId: string) {
@@ -26,10 +26,10 @@ export function useHiddenPages(userId: string) {
       if (!active) return;
       if (error) {
         setLoadError(error.message);
-      } else if (data && (!Array.isArray(data.payload) || !data.payload.every(isPage))) {
-        setLoadError("Impossible de lire les modules masqués du compte.");
       } else {
-        setHiddenPages(data ? data.payload : []);
+        const pages = data ? normalizeHiddenPages(data.payload) : [];
+        if (pages === null) setLoadError("Impossible de lire les modules masqués du compte.");
+        else setHiddenPages(pages);
       }
       setIsLoading(false);
     }).catch((error: unknown) => {

@@ -11,7 +11,7 @@ import {
   Search,
 } from "lucide-react";
 import { Sidebar } from "../components/layout/Sidebar";
-import { availablePage, type Page } from "../components/layout/navigation";
+import { availablePage, DEFAULT_PAGE, type Page } from "../components/layout/navigation";
 import {
   SidebarInset,
   SidebarProvider,
@@ -22,7 +22,7 @@ import { Modal } from "../components/ui/Modal";
 import { GoalCard } from "../features/goals/components/GoalCard";
 import { GoalWallCard } from "../features/goals/components/GoalWallCard";
 import { GoalForm } from "../features/goals/components/GoalForm";
-import { OverviewPanel } from "../features/goals/components/OverviewPanel";
+import { GoalsPageHeader } from "../features/goals/components/GoalsPageHeader";
 import { BilanPage } from "../features/bilan/components/BilanPage";
 import { VictoriesPage } from "../features/victories/components/VictoriesPage";
 import { YearInPixelsPage } from "../features/year-in-pixels/components/YearInPixelsPage";
@@ -183,11 +183,6 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
     setGoalOnBoard,
     resetGoals,
   } = useGoals(userId);
-  const today = new Date().toLocaleDateString("fr-FR", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          year: "numeric"});
   const upcomingDeadline = findUpcomingDeadline(goals);
   const {
     victories,
@@ -212,7 +207,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
     DEFAULT_CROP_ASPECT_RATIO,
   );
   const [isResetOpen, setIsResetOpen] = useState(false);
-  const [requestedPage, setPage] = useState<Page | null>("dashboard");
+  const [requestedPage, setPage] = useState<Page | null>(DEFAULT_PAGE);
   const page = availablePage(requestedPage, hiddenPages);
   const [filter, setFilter] = useState<Filter>("all");
   const [categoryFilter, setCategoryFilter] = useState<GoalCategory | null>(
@@ -501,7 +496,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
         {page === null ? (
           <p className="no-visible-pages">Tous les modules sont masqués. Réactive-les dans Profil et paramètres.</p>
         ) : page === "pixels" || page === "arcs" || page === "wishlist" ? null : page === "dashboard" ? (
-          areArcsLoading || areRoutinesLoading || isDashboardLoading || areGoalsLoading || areVictoriesLoading ? <p role="status">Chargement du Dashboard…</p> : !areArcsLoaded || !areRoutinesLoaded || !isDashboardLoaded ? null : <DashboardPage username={profile.username} goals={goals} stats={stats} deadline={upcomingDeadline} victoriesCount={victories.length} arcs={arcs} setArcs={setArcs} routines={routines} data={dashboard} setData={setDashboard} onOpenSettings={() => setIsProfileOpen(true)} calendar={calendar} />
+          areArcsLoading || areRoutinesLoading || isDashboardLoading || areGoalsLoading || areVictoriesLoading ? <p role="status">Chargement du Dashboard…</p> : !areArcsLoaded || !areRoutinesLoaded || !isDashboardLoaded ? null : <DashboardPage username={profile.username} avatar={profile.avatarUrl} goals={goals} stats={stats} deadline={upcomingDeadline} victoriesCount={victories.length} arcs={arcs} setArcs={setArcs} routines={routines} data={dashboard} setData={setDashboard} onOpenSettings={() => setIsProfileOpen(true)} calendar={calendar} />
         ) : page === "routines" ? (
           areRoutinesLoading ? <p role="status">Chargement de tes routines…</p> : areRoutinesLoaded && <RoutinesPage routines={routines} setRoutines={setRoutines} />
         ) : page === "bilan" ? (
@@ -510,28 +505,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
           <VictoriesPage victories={victories} addVictory={addVictory} />
         ) : (
           <>
-            <section className="welcome-section">
-              <div className="welcome-copy">
-                <p className="date-label">{today.toUpperCase()}</p>
-                <div className="welcome-heading">
-                  <h1>Bonjour, {profile.username}</h1>
-                  <div className="welcome-stamp">
-                    {profile.avatarUrl ? (
-                      <img
-                        src={profile.avatarUrl}
-                        alt={`Photo de profil de ${profile.username}`}
-                      />
-                    ) : (
-                      <span aria-hidden="true">
-                        {profile.username.slice(0, 1).toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <OverviewPanel goals={goals} stats={stats} deadline={upcomingDeadline} />
+            <GoalsPageHeader title={page === "archive" ? "Mes archives" : "Mes goals"} goals={goals} stats={stats} deadline={upcomingDeadline} />
 
             <section className="goals-section">
               <div className="goals-heading">

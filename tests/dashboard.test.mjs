@@ -11,20 +11,39 @@ const { fetchEvents } = await server.ssrLoadModule("/src/features/dashboard/useG
 const { TooltipProvider } = await server.ssrLoadModule("/src/components/ui/tooltip.tsx");
 const { DashboardPage } = await server.ssrLoadModule("/src/features/dashboard/DashboardPage.tsx");
 const { RoutinesPage } = await server.ssrLoadModule("/src/features/dashboard/RoutinesPage.tsx");
+const { DashboardWelcome } = await server.ssrLoadModule("/src/features/dashboard/components/DashboardWelcome.tsx");
+const { GoalsPageHeader } = await server.ssrLoadModule("/src/features/goals/components/GoalsPageHeader.tsx");
 
 test("le Dashboard affiche les indicateurs du board et une note sans bouton de suppression visible", () => {
   const html = renderToStaticMarkup(createElement(TooltipProvider, null, createElement(DashboardPage, {
-    username: "Jen", goals: [], stats: { totalGoals: 2, totalSteps: 4, completedSteps: 1, percentage: 25 },
+    username: "Jen", avatar: "https://example.test/avatar.png", goals: [], stats: { totalGoals: 2, totalSteps: 4, completedSteps: 1, percentage: 25 },
     deadline: { month: "Mars", goals: [{ title: "Voyage" }] }, victoriesCount: 0,
     arcs: [], setArcs() {}, routines: [], data: { tasks: [], routineChecks: {}, notes: [{ id: "n", text: "Une note", createdAt: "2026-12-24T12:00:00Z" }] }, setData() {}, onOpenSettings() {},
     calendar: { connected: false, events: [], loading: false, error: null },
   })));
   assert.match(html, /Progression de l’année/);
+  assert.match(html, /Bonjour, Jen/);
+  assert.match(html, /<img[^>]*alt="Photo de profil de Jen"/);
   assert.match(html, /Objectifs/);
   assert.match(html, /Prochaine échéance/);
   assert.match(html, /Mars/);
   assert.match(html, /Une note/);
   assert.doesNotMatch(html, /<button[^>]*aria-label="Supprimer la note"/);
+});
+
+test("l’accueil affiche une initiale en l’absence de photo", () => {
+  const html = renderToStaticMarkup(createElement(DashboardWelcome, { username: "Jen", avatar: null, date: "jeudi 24 décembre" }));
+  assert.match(html, /JEUDI 24 DÉCEMBRE/);
+  assert.match(html, /aria-hidden="true">J<\/span>/);
+  assert.doesNotMatch(html, /<img/);
+});
+
+test("l’en-tête Goals affiche le titre avant la progression, sans accueil", () => {
+  const html = renderToStaticMarkup(createElement(TooltipProvider, null, createElement(GoalsPageHeader, {
+    title: "Mes goals", goals: [], stats: { totalGoals: 0, totalSteps: 0, completedSteps: 0, percentage: 0 }, deadline: null,
+  })));
+  assert.ok(html.indexOf("Mes goals") < html.indexOf("Progression de l’année"));
+  assert.doesNotMatch(html, /Bonjour/);
 });
 
 test("une carte routine présente son titre, son horaire puis ses tâches", () => {

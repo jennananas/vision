@@ -1,6 +1,6 @@
 import { EyeOff, Flower2, Settings } from "lucide-react";
 import { ContextMenu } from "radix-ui";
-import { availablePage, navigationItems, type Page } from "./navigation";
+import { availablePage, DEFAULT_PAGE, navigationItems, type Page } from "./navigation";
 import {
   Sidebar as ShadcnSidebar,
   SidebarContent,
@@ -41,7 +41,7 @@ export function Sidebar({ active, hiddenPages, isSaving, onNavigate, onHide, onO
           href="#"
           onClick={(event) => {
             event.preventDefault();
-            const target = availablePage("goal", hiddenPages);
+            const target = availablePage(DEFAULT_PAGE, hiddenPages);
             if (target) navigate(target);
           }}
         >

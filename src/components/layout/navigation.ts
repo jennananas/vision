@@ -8,7 +8,6 @@ import {
   Orbit,
   Sparkles,
   ListChecks,
-  
 } from "lucide-react";
 
 export const navigationItems = [
@@ -25,6 +24,8 @@ export const navigationItems = [
 
 export type Page = (typeof navigationItems)[number]["page"];
 
+export const DEFAULT_PAGE: Page = "dashboard";
+
 export function availablePage(page: Page | null, hiddenPages: readonly Page[]): Page | null {
   if (page && !hiddenPages.includes(page)) return page;
   return navigationItems.find((item) => !hiddenPages.includes(item.page))?.page ?? null;
@@ -32,4 +33,10 @@ export function availablePage(page: Page | null, hiddenPages: readonly Page[]): 
 
 export function isPage(value: unknown): value is Page {
   return navigationItems.some((item) => item.page === value);
+}
+
+export function normalizeHiddenPages(value: unknown): Page[] | null {
+  if (!Array.isArray(value)) return null;
+  const pages = value.map((page: unknown) => page === "home" ? "goal" : page);
+  return pages.every(isPage) ? [...new Set(pages)] : null;
 }

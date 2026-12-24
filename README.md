@@ -36,8 +36,14 @@ src/
 │       ├── ProgressBar.tsx
 │       └── Modal.tsx
 ├── features/
+│   ├── dashboard/
+│   │   ├── DashboardPage.tsx    # page d’accueil
+│   │   └── components/
+│   │       └── DashboardWelcome.tsx
 │   └── goals/
 │       ├── components/
+│       │   ├── GoalsPageHeader.tsx
+│       │   ├── OverviewPanel.tsx
 │       │   ├── GoalCard.tsx
 │       │   ├── GoalForm.tsx
 │       │   └── StepList.tsx
@@ -57,8 +63,9 @@ src/
 
 ## Fonctionnalités incluses
 
-- Dashboard : routines quotidiennes, tâches manuelles ou organisées par IA,
+- Dashboard, page d’accueil : profil, routines quotidiennes, tâches manuelles ou organisées par IA,
   notes, règles de l’arc actif et agenda Google Calendar en lecture seule.
+- Goals : progression annuelle et gestion des objectifs.
 - Routines : création, modification et suppression de routines avec horaires et
   tâches ; les coches repartent à zéro à chaque date locale.
 

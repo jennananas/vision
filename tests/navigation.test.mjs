@@ -11,7 +11,7 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { availablePage, navigationItems } = await server.ssrLoadModule(
+const { availablePage, DEFAULT_PAGE, navigationItems, normalizeHiddenPages } = await server.ssrLoadModule(
   "/src/components/layout/navigation.ts",
 );
 const { ProfileSettings } = await server.ssrLoadModule(
@@ -20,10 +20,19 @@ const { ProfileSettings } = await server.ssrLoadModule(
 
 test("la navigation ne sélectionne que les modules visibles, même lorsque tous sont masqués", () => {
   const allPages = navigationItems.map(({ page }) => page);
-  assert.equal(availablePage("home", ["home"]), "dashboard");
-  assert.equal(availablePage("arcs", ["home"]), "arcs");
-  assert.equal(availablePage("home", allPages), null);
+  assert.equal(DEFAULT_PAGE, "dashboard");
+  assert.equal(availablePage(DEFAULT_PAGE, []), "dashboard");
+  assert.equal(availablePage(DEFAULT_PAGE, ["dashboard"]), "goal");
+  assert.equal(availablePage("arcs", ["goal"]), "arcs");
+  assert.equal(availablePage("goal", allPages), null);
   assert.equal(availablePage(null, allPages.filter((page) => page !== "bilan")), "bilan");
+});
+
+test("les anciennes préférences masquant le board restent compatibles avec Goals", () => {
+  assert.deepEqual(normalizeHiddenPages(["home", "arcs", "goal"]), ["goal", "arcs"]);
+  assert.deepEqual(normalizeHiddenPages([]), []);
+  assert.equal(normalizeHiddenPages(["home", "inconnu"]), null);
+  assert.equal(normalizeHiddenPages(null), null);
 });
 
 test("les paramètres affichent seulement les modules masqués à réactiver", () => {
@@ -39,9 +48,9 @@ test("les paramètres affichent seulement les modules masqués à réactiver", (
     calendar: { configured: false, connected: false, ready: false, events: [], error: null, loading: false, connect() {}, disconnect() {}, refresh() {} },
   };
   const hidden = renderToStaticMarkup(createElement(ProfileSettings, {
-    ...props, hiddenPages: ["arcs", "home"],
+    ...props, hiddenPages: ["arcs", "goal"],
   }));
-  assert.match(hidden, /Mon board/);
+  assert.match(hidden, /Goals/);
   assert.match(hidden, /Arcs/);
   assert.doesNotMatch(hidden, /Year in pixels/);
   assert.equal((hidden.match(/Réactiver/g) ?? []).length, 2);

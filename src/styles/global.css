@@ -91,7 +91,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .eyebrow { display: flex; align-items: center; gap: 9px; }
 .eyebrow-line { width: 22px; height: 1px; background: var(--rosewood); }
 .avatar { width: 39px; height: 39px; border: 1px solid #eadcdb; border-radius: 50%; color: var(--rosewood); background: #f7e8e8; font-family: 'Space Grotesk', serif; font-size: 17px; }
-.welcome-section { display: flex; align-items: center; margin: 24px 0; }
+.goals-page-header { margin-top: 24px; }
 .welcome-copy { min-width: 0; }
 .welcome-heading { display: flex; align-items: center; gap: 16px; }
 .welcome-heading h1 { min-width: 0; }
@@ -477,7 +477,7 @@ h1 { margin: 0; color: var(--rosewood); font-family: 'Space Grotesk', serif; fon
   .victory-counter { min-width: auto; gap: 5px; padding: 9px 11px; }.victory-counter svg { width: 15px; }.victory-counter strong { font-size: 15px; }.victory-counter span { font-size: 9px; }
   .victories-layout { grid-template-columns: 1fr; gap: 16px; }.jar-panel { min-height: 415px; padding: 20px 14px 23px; }.victory-jar { max-width: 340px; }.jar-flowers { gap: 8px 6px; padding: 38px 28px 28px; }.jar-flower { width: 46px; height: 46px; }
   .victory-form-panel { padding: 24px 20px; }
-  .welcome-section { margin: 20px 0; }.welcome-heading { gap: 10px; }.welcome-stamp { width: 55px; height: 55px; font-size: 18px; }
+  .goals-page-header { margin-top: 20px; }.welcome-heading { gap: 10px; }.welcome-stamp { width: 55px; height: 55px; font-size: 18px; }
   h1 { font-size: 32px; }.welcome-subtitle { font-size: 11px; }
   .hero-banner { height: 165px; }.hero-copy { min-width: 215px; padding: 16px 22px; }.hero-copy p { font-size: 24px; }
   .overview-panel { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 9px; padding: 10px; }

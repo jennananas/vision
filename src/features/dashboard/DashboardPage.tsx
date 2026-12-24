@@ -3,6 +3,7 @@ import { ChevronDown, Plus, Trash2 } from "lucide-react";
 import { ContextMenu } from "radix-ui";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../../components/ui/collapsible";
 import { OverviewPanel } from "../goals/components/OverviewPanel";
+import { DashboardWelcome } from "./components/DashboardWelcome";
 import type { Goal } from "../goals/types/goal";
 import type { Arc } from "../arcs/types/arc";
 import { weekKey } from "../arcs/services/arcDates";
@@ -15,6 +16,7 @@ import "./dashboard.css";
 
 interface Props {
   username: string;
+  avatar: string | null;
   goals: Goal[];
   stats: { totalGoals: number; totalSteps: number; completedSteps: number; percentage: number };
   deadline: { month: string; goals: Goal[] } | null;
@@ -40,7 +42,7 @@ function currentTime() {
   return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 }
 
-export function DashboardPage({ username, goals, stats, deadline, victoriesCount, arcs, setArcs, routines, data, setData, onOpenSettings, calendar }: Props) {
+export function DashboardPage({ username, avatar, goals, stats, deadline, victoriesCount, arcs, setArcs, routines, data, setData, onOpenSettings, calendar }: Props) {
   const today = useToday();
   const [time, setTime] = useState(currentTime);
   const [newTask, setNewTask] = useState("");
@@ -100,7 +102,7 @@ export function DashboardPage({ username, goals, stats, deadline, victoriesCount
 
   return <main className="dashboard-page">
     <header className="dashboard-top">
-      <div className="dashboard-greeting"><p className="dashboard-eyebrow">{dateLabel}</p><h1>Bonjour, {username}</h1><p>Commence doucement, une chose après l’autre.</p></div>
+      <DashboardWelcome username={username} avatar={avatar} date={dateLabel} />
       <OverviewPanel className="dashboard-progress" goals={goals} stats={stats} deadline={deadline} />
     </header>
     <div className="dashboard-kpis"><span>🌸 <strong>{streak} j</strong> série en cours</span><span>✦ <strong>{stats.percentage} %</strong> année</span><span>✓ <strong>{doneTasks}</strong> tâches faites</span><span>★ <strong>{victoriesCount}</strong> victoires</span></div>
