@@ -27,6 +27,7 @@ import { BilanPage } from "../features/bilan/components/BilanPage";
 import { VictoriesPage } from "../features/victories/components/VictoriesPage";
 import { YearInPixelsPage } from "../features/year-in-pixels/components/YearInPixelsPage";
 import { ArcsPage } from "../features/arcs/components/ArcsPage";
+import { WishlistPage } from "../features/wishlist/components/WishlistPage";
 import { useGoals } from "../features/goals/hooks/useGoals";
 import { searchGoals } from "../features/goals/services/goalSearch";
 import { useVictories } from "../features/victories/hooks/useVictories";
@@ -477,6 +478,9 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
         <div hidden={page !== "arcs"}>
           <ArcsPage userId={userId} />
         </div>
+        <div hidden={page !== "wishlist"}>
+          <WishlistPage userId={userId} />
+        </div>
         {persistenceError && (
           <p className="storage-error" role="alert">
             {persistenceError}
@@ -485,7 +489,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
 
         {page === null ? (
           <p className="no-visible-pages">Tous les modules sont masqués. Réactive-les dans Profil et paramètres.</p>
-        ) : page === "pixels" || page === "arcs" ? null : page === "bilan" ? (
+        ) : page === "pixels" || page === "arcs" || page === "wishlist" ? null : page === "bilan" ? (
           <BilanPage goals={goals} victories={victories} />
         ) : page === "victories" ? (
           <VictoriesPage victories={victories} addVictory={addVictory} />

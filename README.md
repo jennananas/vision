@@ -68,6 +68,19 @@ src/
 - Onglet Arcs : défis datés, règles quotidiennes et hebdomadaires à fréquence
   configurable, récompenses et objectifs chiffrés (avec unité facultative) ou
   à accomplir, ajoutables également après la création de l’arc.
+- Wishlist : listes personnalisées et envies avec prix, lien et image facultatifs,
+  catégories personnelles, recherche et tri. Après 30 jours calendaires, une envie peut être marquée comme
+  achetée ou abandonnée ; les décisions restent accessibles et réversibles.
+
+Les listes, envies et catégories sont synchronisées avec le compte Supabase.
+Chaque envie peut appartenir à une liste ; les envies existantes restent sans liste
+jusqu’à leur affectation. Supprimer une liste conserve ses envies sans liste.
+Le filtre par liste s’applique aussi aux indicateurs.
+Sur une base existante, appliquer la migration
+`supabase/migrations/202612240003_wishlist_documents.sql` avant de l’utiliser.
+Les indicateurs comptent les envies en attente et les économies correspondant
+aux envies abandonnées. Les cartes peuvent être modifiées ou supprimées depuis
+leur menu ou par clic droit.
 
 Les arcs sont synchronisés avec le compte Supabase. Pour une base existante,
 appliquer la migration `supabase/migrations/202612230005_arc_documents.sql`

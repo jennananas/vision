@@ -1,4 +1,4 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { supabase } from "../lib/supabase";
 
 export type UserDocumentKey =
@@ -7,13 +7,16 @@ export type UserDocumentKey =
   | "pixel_grids"
   | "pixel_palettes"
   | "arcs"
+  | "wishlist"
   | "wall_quote";
 
 interface UserDocumentState<T> {
   data: T;
   setData: Dispatch<SetStateAction<T>>;
   isLoading: boolean;
+  isLoaded: boolean;
   error: string | null;
+  retrySave: () => void;
 }
 
 export function useUserDocument<T>(
@@ -25,6 +28,8 @@ export function useUserDocument<T>(
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [saveRevision, setSaveRevision] = useState(0);
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     let active = true;
@@ -81,35 +86,35 @@ export function useUserDocument<T>(
     if (!isLoaded || !client) return;
     let active = true;
     const timer = window.setTimeout(() => {
-      void Promise.resolve(
-        client.from("user_documents").upsert(
-          {
-            user_id: userId,
-            document_key: documentKey,
-            payload: data,
-          },
-          { onConflict: "user_id,document_key" },
-        ),
-      )
-        .then(({ error: saveError }) => {
-          if (!active) return;
-          setError(saveError?.message ?? null);
-        })
-        .catch((saveError: unknown) => {
-          if (!active) return;
-          setError(
-            saveError instanceof Error
-              ? saveError.message
-              : "Impossible d’enregistrer les données du compte.",
+      saveQueue.current = saveQueue.current.then(async () => {
+        if (!active) return;
+        try {
+          const { error: saveError } = await client.from("user_documents").upsert(
+            {
+              user_id: userId,
+              document_key: documentKey,
+              payload: data,
+            },
+            { onConflict: "user_id,document_key" },
           );
-        });
+          if (active) setError(saveError?.message ?? null);
+        } catch (saveError: unknown) {
+          if (active) {
+            setError(
+              saveError instanceof Error
+                ? saveError.message
+                : "Impossible d’enregistrer les données du compte.",
+            );
+          }
+        }
+      });
     }, 250);
 
     return () => {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [data, documentKey, isLoaded, userId]);
+  }, [data, documentKey, isLoaded, saveRevision, userId]);
 
-  return { data, setData, isLoading, error };
+  return { data, setData, isLoading, isLoaded, error, retrySave: () => setSaveRevision((revision) => revision + 1) };
 }

@@ -6,6 +6,7 @@ import {
   type PointerEvent,
 } from "react";
 import { Plus, Sparkles } from "lucide-react";
+import { loadImage, MAX_SOURCE_IMAGE_SIZE, MAX_STORED_IMAGE_LENGTH, prepareImage } from "../../../lib/prepareImage";
 import {
   BOARD_YEAR,
   type CreateGoalInput,
@@ -21,8 +22,6 @@ interface GoalFormProps {
   cropAspectRatio: number;
 }
 
-const MAX_SOURCE_IMAGE_SIZE = 15 * 1024 * 1024;
-const MAX_STORED_IMAGE_LENGTH = 700_000;
 const DEFAULT_CROP_ASPECT_RATIO = 2.4;
 
 interface CropDrag {
@@ -37,46 +36,6 @@ interface CropDrag {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
-}
-
-function loadImage(source: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("Cette image ne peut pas être lue."));
-    image.src = source;
-  });
-}
-
-async function prepareImage(file: File): Promise<string> {
-  const objectUrl = URL.createObjectURL(file);
-  try {
-    const image = await loadImage(objectUrl);
-
-    const maxDimension = 1400;
-    const scale = Math.min(
-      1,
-      maxDimension / Math.max(image.naturalWidth, image.naturalHeight),
-    );
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(image.naturalWidth * scale);
-    canvas.height = Math.round(image.naturalHeight * scale);
-    const context = canvas.getContext("2d");
-    if (!context) {
-      throw new Error("Impossible de préparer cette image.");
-    }
-
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const imageData = canvas.toDataURL("image/webp", 0.82);
-    if (imageData.length > MAX_STORED_IMAGE_LENGTH) {
-      throw new Error(
-        "Cette image reste trop volumineuse après compression. Choisis une image plus légère.",
-      );
-    }
-    return imageData;
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-  }
 }
 
 async function cropImage(

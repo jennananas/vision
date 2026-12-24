@@ -1,6 +1,7 @@
-import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { Archive, Check, Gift, Minus, Pencil, Plus, RotateCcw, Sparkles } from "lucide-react";
 import { useUserDocument } from "../../../hooks/useUserDocument";
+import { useToday } from "../../../hooks/useToday";
 import type { Arc, ArcNumericObjective, ArcObjective, ArcReward, ArcRule, ArcWeeklyRule } from "../types/arc";
 import { addDays, arcDuration, daysBetween, formatDate, selectedArcDate, todayKey, weekKey } from "../services/arcDates";
 import { createArcId, getArcStats, getWeeklyCount, hasMissedDay, newObjectiveDraft, prepareObjective, replaceArcRules, restartArc } from "../services/arcUtils";
@@ -11,29 +12,6 @@ import { ArcRulesEditor } from "./ArcRulesEditor";
 import "./arcs.css";
 
 const EMPTY_ARCS: Arc[] = [];
-
-function useToday() {
-  const [today, setToday] = useState(todayKey);
-  useEffect(() => {
-    let timer: number;
-    function refresh() {
-      window.clearTimeout(timer);
-      setToday(todayKey());
-      const now = new Date();
-      const nextDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-      timer = window.setTimeout(refresh, nextDay.getTime() - now.getTime() + 50);
-    }
-    refresh();
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, []);
-  return today;
-}
 
 interface ArcWorkspaceProps {
   arcs: Arc[];
