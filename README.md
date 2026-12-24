@@ -20,6 +20,7 @@ npm run dev       # serveur de développement
 npm run build     # vérification TypeScript + build de production
 npm run preview   # prévisualiser le build
 npm run lint      # ESLint
+node --test tests/arc.test.mjs  # tests des dates et statistiques des arcs
 ```
 
 ## Structure
@@ -64,6 +65,27 @@ src/
 - Persistance locale via `localStorage`.
 - Filtre « Tous / En cours / Terminés ».
 - Mise en page responsive.
+- Onglet Arcs : défis datés, règles quotidiennes et hebdomadaires à fréquence
+  configurable, récompenses et objectifs chiffrés (avec unité facultative) ou
+  à accomplir, ajoutables également après la création de l’arc.
+
+Les arcs sont synchronisés avec le compte Supabase. Pour une base existante,
+appliquer la migration `supabase/migrations/202612230005_arc_documents.sql`
+avant de les utiliser. Un seul arc peut être actif à la fois ; les règles
+hebdomadaires sont suivies par semaine calendaire (du lundi au dimanche). La
+modification de leur fréquence s’applique à toutes les semaines de l’arc.
+Les règles peuvent être ajoutées, renommées ou supprimées pendant l’arc : leur
+renommage conserve le suivi, tandis que leur suppression efface ce suivi et
+recalcule les statistiques de l’ensemble de l’arc.
+À la création, le mode Soft met la série en pause les jours incomplets. Le mode
+Hard propose de recommencer après un jour incomplet, sans redémarrage automatique :
+après confirmation, la tentative précédente est archivée et une nouvelle commence
+avec la même durée, les mêmes règles et récompenses, mais sans coches ni progression
+d’objectifs. Un jour est considéré incomplet le lendemain si une règle quotidienne
+n’a pas été cochée. Les arcs créés avant ces modes conservent leur calcul de série.
+La mascotte évolue selon les cases cochées sur le total prévu pour l’arc
+(règles quotidiennes et fréquences hebdomadaires), avec cinq étapes. Modifier
+les dates ou les règles peut donc changer son étape.
 
 ## Architecture et évolutions
 

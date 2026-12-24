@@ -6,6 +6,7 @@ export type UserDocumentKey =
   | "victories"
   | "pixel_grids"
   | "pixel_palettes"
+  | "arcs"
   | "wall_quote";
 
 interface UserDocumentState<T> {

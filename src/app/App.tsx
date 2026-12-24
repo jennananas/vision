@@ -24,6 +24,7 @@ import { OverviewTimeline } from "../features/goals/components/OverviewTimeline"
 import { BilanPage } from "../features/bilan/components/BilanPage";
 import { VictoriesPage } from "../features/victories/components/VictoriesPage";
 import { YearInPixelsPage } from "../features/year-in-pixels/components/YearInPixelsPage";
+import { ArcsPage } from "../features/arcs/components/ArcsPage";
 import { useGoals } from "../features/goals/hooks/useGoals";
 import { useVictories } from "../features/victories/hooks/useVictories";
 import { useUserDocument } from "../hooks/useUserDocument";
@@ -41,7 +42,7 @@ import {
 } from "../features/goals/types/goal";
 
 type Filter = "all" | "active" | "done";
-type Page = "home" | "archive" | "victories" | "bilan" | "pixels";
+type Page = "home" | "archive" | "victories" | "bilan" | "pixels" | "arcs";
 const goalSortOptions = [
   { value: "deadline", label: "Date d’échéance" },
   { value: "status", label: "Statut" },
@@ -422,13 +423,16 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
         <div hidden={page !== "pixels"}>
           <YearInPixelsPage userId={userId} />
         </div>
+        <div hidden={page !== "arcs"}>
+          <ArcsPage userId={userId} />
+        </div>
         {persistenceError && (
           <p className="storage-error" role="alert">
             {persistenceError}
           </p>
         )}
 
-        {page === "pixels" ? null : page === "bilan" ? (
+        {page === "pixels" || page === "arcs" ? null : page === "bilan" ? (
           <BilanPage goals={goals} victories={victories} />
         ) : page === "victories" ? (
           <VictoriesPage victories={victories} addVictory={addVictory} />

@@ -1,5 +1,6 @@
 import {
   Archive,
+  Orbit,
   CalendarDays,
   Flower2,
   Grid3X3,
@@ -22,7 +23,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
-type Page = "home" | "archive" | "victories" | "bilan" | "pixels";
+type Page = "home" | "archive" | "victories" | "bilan" | "pixels" | "arcs";
 
 interface SidebarProps {
   active: Page;
@@ -33,6 +34,7 @@ interface SidebarProps {
 const navigationItems = [
   { page: "home", label: "Mon board", icon: House },
   { page: "pixels", label: "Year in pixels", icon: Grid3X3 },
+  { page: "arcs", label: "Arcs", icon: Orbit },
   { page: "victories", label: "Victoires", icon: Sparkles },
   { page: "archive", label: "Archives", icon: Archive },
   { page: "bilan", label: "Bilan", icon: CalendarDays },
