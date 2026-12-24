@@ -12,7 +12,11 @@
    and `migrations/202612240002_profile_palette.sql` (required for profile palettes).
    Apply `migrations/202612240003_wishlist_documents.sql`,
    `migrations/202612240004_blue_dreamland_palettes.sql`, and
-   `migrations/202612240005_dashboard_documents.sql` for the latest features.
+   `migrations/202612240005_dashboard_documents.sql`, and
+   `migrations/202612240006_diet_journal.sql` for the latest features.
+   The diet journal stores health-related entries in `user_documents` under
+   the account's existing row-level security policies; it does not send them
+   to an AI service.
 3. Keep each account in `public.authorized_users`. For an existing account,
    add its exact Auth email if it is not already present:
 
@@ -78,3 +82,22 @@ account. Users can update their own username in profile settings. New accounts
 still need to be created in Supabase Auth and given a login code by an
 administrator. Archives and end-of-year statistics are computed live from
 saved goals and victories.
+
+## Diet journal estimates
+
+The optional estimate uses Mifflin–St Jeor for basal metabolism. Daily activity
+factors are 1.2, 1.4 or 1.6, plus 0.025 per weekly workout (up to six); protein
+estimates are 0.8, 1.2 or 1.4 g/kg according to activity. Weight-change
+estimates use 7,700 kcal/kg. These are approximations, not medical advice.
+The form first shows a theoretical duration and energy adjustment from the
+requested weights and pace. Basal and total expenditure appear when age,
+height and formula sex are available. Calorie and protein targets require the
+health confirmation. The app withholds targets outside ages 18–65, for low BMI,
+a low target BMI when losing weight, or a calorie estimate below the configured
+minimum. It warns about moderate or sustained rates, adjustments over 20% of
+estimated expenditure, and estimates below basal metabolism. Other individual
+conditions can also make an estimate inappropriate.
+
+Entries and targets are stored per account in Supabase. Calorie and protein
+totals are manually entered; there is no AI analysis or external AI transfer.
+Historical target comparisons use the current target, with a ±10% range.

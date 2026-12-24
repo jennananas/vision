@@ -10,6 +10,7 @@ export type UserDocumentKey =
   | "wishlist"
   | "routines"
   | "dashboard"
+  | "diet_journal"
   | "wall_quote";
 
 interface UserDocumentState<T> {
@@ -19,6 +20,7 @@ interface UserDocumentState<T> {
   isLoaded: boolean;
   error: string | null;
   retrySave: () => void;
+  saveNow: (value: T) => Promise<boolean>;
 }
 
 export function useUserDocument<T>(
@@ -32,6 +34,8 @@ export function useUserDocument<T>(
   const [isLoaded, setIsLoaded] = useState(false);
   const [saveRevision, setSaveRevision] = useState(0);
   const saveQueue = useRef<Promise<void>>(Promise.resolve());
+  const saveTimer = useRef<number | null>(null);
+  const alreadySaved = useRef<T | undefined>(undefined);
 
   useEffect(() => {
     let active = true;
@@ -86,8 +90,13 @@ export function useUserDocument<T>(
   useEffect(() => {
     const client = supabase;
     if (!isLoaded || !client) return;
+    if (alreadySaved.current === data) {
+      alreadySaved.current = undefined;
+      return;
+    }
     let active = true;
     const timer = window.setTimeout(() => {
+      saveTimer.current = null;
       saveQueue.current = saveQueue.current.then(async () => {
         if (!active) return;
         try {
@@ -111,12 +120,53 @@ export function useUserDocument<T>(
         }
       });
     }, 250);
+    saveTimer.current = timer;
 
     return () => {
       active = false;
       window.clearTimeout(timer);
+      if (saveTimer.current === timer) saveTimer.current = null;
     };
   }, [data, documentKey, isLoaded, saveRevision, userId]);
 
-  return { data, setData, isLoading, isLoaded, error, retrySave: () => setSaveRevision((revision) => revision + 1) };
+  async function saveNow(value: T): Promise<boolean> {
+    const client = supabase;
+    if (!client || !isLoaded) {
+      setError("Impossible d’enregistrer les données du compte.");
+      return false;
+    }
+    const hadPendingSave = saveTimer.current !== null;
+    if (saveTimer.current !== null) {
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    let saved = false;
+    const operation = saveQueue.current.then(async () => {
+      try {
+        const { error: saveError } = await client.from("user_documents").upsert(
+          { user_id: userId, document_key: documentKey, payload: value },
+          { onConflict: "user_id,document_key" },
+        );
+        if (saveError) {
+          setError(saveError.message);
+          return;
+        }
+        saved = true;
+        setError(null);
+      } catch (saveError: unknown) {
+        setError(saveError instanceof Error ? saveError.message : "Impossible d’enregistrer les données du compte.");
+      }
+    });
+    saveQueue.current = operation;
+    await operation;
+    if (saved) {
+      alreadySaved.current = value;
+      setData(value);
+    } else if (hadPendingSave) {
+      setSaveRevision((revision) => revision + 1);
+    }
+    return saved;
+  }
+
+  return { data, setData, isLoading, isLoaded, error, retrySave: () => setSaveRevision((revision) => revision + 1), saveNow };
 }

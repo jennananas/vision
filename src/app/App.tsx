@@ -30,6 +30,7 @@ import { ArcWorkspace } from "../features/arcs/components/ArcsPage";
 import type { Arc } from "../features/arcs/types/arc";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { RoutinesPage } from "../features/dashboard/RoutinesPage";
+import { DietJournalPage } from "../features/diet-journal/DietJournalPage";
 import { EMPTY_DASHBOARD, EMPTY_ROUTINES, type DashboardData, type Routine } from "../features/dashboard/types";
 import { useGoogleCalendar } from "../features/dashboard/useGoogleCalendar";
 import { useToday } from "../hooks/useToday";
@@ -487,6 +488,9 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
         <div hidden={page !== "wishlist"}>
           <WishlistPage userId={userId} />
         </div>
+        <div hidden={page !== "diet"}>
+          <DietJournalPage userId={userId} />
+        </div>
         {persistenceError && (
           <p className="storage-error" role="alert">
             {persistenceError}
@@ -495,7 +499,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
 
         {page === null ? (
           <p className="no-visible-pages">Tous les modules sont masqués. Réactive-les dans Profil et paramètres.</p>
-        ) : page === "pixels" || page === "arcs" || page === "wishlist" ? null : page === "dashboard" ? (
+        ) : page === "pixels" || page === "arcs" || page === "wishlist" || page === "diet" ? null : page === "dashboard" ? (
           areArcsLoading || areRoutinesLoading || isDashboardLoading || areGoalsLoading || areVictoriesLoading ? <p role="status">Chargement du Dashboard…</p> : !areArcsLoaded || !areRoutinesLoaded || !isDashboardLoaded ? null : <DashboardPage username={profile.username} avatar={profile.avatarUrl} goals={goals} stats={stats} deadline={upcomingDeadline} victoriesCount={victories.length} arcs={arcs} setArcs={setArcs} routines={routines} data={dashboard} setData={setDashboard} onOpenSettings={() => setIsProfileOpen(true)} calendar={calendar} />
         ) : page === "routines" ? (
           areRoutinesLoading ? <p role="status">Chargement de tes routines…</p> : areRoutinesLoaded && <RoutinesPage routines={routines} setRoutines={setRoutines} />

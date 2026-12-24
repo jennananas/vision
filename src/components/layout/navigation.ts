@@ -8,6 +8,7 @@ import {
   Orbit,
   Sparkles,
   ListChecks,
+  Apple,
 } from "lucide-react";
 
 export const navigationItems = [
@@ -19,6 +20,7 @@ export const navigationItems = [
   { page: "wishlist", label: "Wishlist", icon: Heart },
   { page: "victories", label: "Victoires", icon: Sparkles },
   { page: "archive", label: "Archives", icon: Archive },
+  { page: "diet", label: "Diet journal", icon: Apple },
   { page: "bilan", label: "Bilan", icon: CalendarDays },
 ] as const;
 

@@ -1,0 +1,128 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createServer } from "vite";
+
+const server = await createServer({
+  optimizeDeps: { noDiscovery: true, include: [] },
+  server: { middlewareMode: true, hmr: false },
+  appType: "custom",
+});
+after(() => server.close());
+
+const { estimatePlan, estimatePlanPreview, planWarning, emptyEntry, weightAverage, dateOffset } = await server.ssrLoadModule("/src/features/diet-journal/diet.ts");
+const { GoalForm, Journal } = await server.ssrLoadModule("/src/features/diet-journal/DietJournalPage.tsx");
+const goal = { kind: "maintain", weight: 70, targetWeight: 0, pace: 0.25, age: 30, height: 170, sex: "female", activity: "sedentary", workouts: 0, context: "", eligible: true };
+
+test("Mifflin-St Jeor et les protéines varient selon le profil et l’activité", () => {
+  assert.deepEqual(estimatePlan(goal), { basal: 1452, expenditure: 1742, calories: 1742, protein: 56, adjustment: 0 });
+  const active = estimatePlan({ ...goal, activity: "active", workouts: 3 });
+  assert.equal(active.basal, 1452);
+  assert.equal(active.protein, 98);
+  assert.ok(active.expenditure > 1742);
+  assert.equal(estimatePlan({ ...goal, sex: "male" }).basal, 1618);
+});
+
+test("aucune estimation n’est fournie en l’absence de conditions de sécurité", () => {
+  for (const change of [
+    { eligible: false }, { age: 17 }, { age: 66 }, { sex: "unspecified" },
+    { weight: 50 }, { kind: "lose", targetWeight: 50 },
+    { kind: "lose", targetWeight: 65, pace: 0.75 }, { weight: NaN }, { workouts: -1 },
+  ]) assert.equal(estimatePlan({ ...goal, ...change }), null);
+});
+
+test("les rythmes modéré et soutenu calculent un plan avec un avertissement", () => {
+  const active = { ...goal, kind: "lose", weight: 80, targetWeight: 75, activity: "active" };
+  for (const pace of [0.5, 0.75]) {
+    const selected = { ...active, pace };
+    const plan = estimatePlan(selected);
+    assert.ok(plan);
+    assert.equal(plan.adjustment, Math.round(-pace * 7700 / 7));
+    assert.ok(Math.abs(plan.adjustment) > plan.expenditure * 0.2);
+    assert.match(planWarning(selected, plan), /professionnel de santé/);
+    const html = renderToStaticMarkup(createElement(GoalForm, { goal: selected, onSave() {}, onCancel() {} }));
+    assert.match(html, /class="diet-warning"/);
+    assert.ok(html.includes(plan.calories.toLocaleString("fr-FR")));
+    assert.ok(html.includes(`${plan.protein}`));
+  }
+  const sustained = { ...active, pace: 0.75 };
+  assert.ok(estimatePlan(sustained).calories < estimatePlan(sustained).basal);
+  assert.match(planWarning(sustained, estimatePlan(sustained)), /inférieure au métabolisme de base/);
+  const gain = { ...active, kind: "gain", targetWeight: 85, pace: 0.75 };
+  assert.ok(estimatePlan(gain));
+  assert.match(planWarning(gain, estimatePlan(gain)), /professionnel de santé/);
+  assert.equal(planWarning(goal, estimatePlan(goal)), null);
+  const journal = renderToStaticMarkup(createElement(Journal, { data: { goal: sustained, startingWeight: 80, entries: {} }, setData() {}, onEdit() {}, hideWeight: false, setHideWeight() {} }));
+  assert.match(journal, /class="diet-warning"/);
+  assert.match(journal, /inférieure au métabolisme de base/);
+});
+
+test("la moyenne utilise uniquement les pesées des sept derniers jours", () => {
+  const entries = [
+    { ...emptyEntry("2026-12-25"), weight: 70 },
+    { ...emptyEntry("2026-12-31"), weight: 72 },
+    { ...emptyEntry("2027-01-01"), weight: 100 },
+    { ...emptyEntry("2026-12-30") },
+  ];
+  assert.equal(weightAverage(entries, "2026-12-31"), 71);
+  assert.equal(weightAverage(entries, "2026-12-20"), null);
+  assert.equal(dateOffset("2027-01-01", -1), "2026-12-31");
+});
+
+test("l’aperçu se complète progressivement sans fabriquer de cible nutritionnelle", () => {
+  const first = { ...goal, kind: "lose", weight: 80, targetWeight: 75, age: 0, height: 0, sex: "unspecified", eligible: false };
+  const partial = estimatePlanPreview(first);
+  assert.equal(partial.weeks, 20);
+  assert.equal(partial.adjustment, -275);
+  assert.equal(partial.basal, null);
+  assert.equal(partial.plan, null);
+  assert.match(partial.message, /âge, ta taille/);
+
+  const complete = { ...first, age: 30, height: 170, sex: "female", activity: "active", workouts: 3 };
+  const beforeConfirmation = estimatePlanPreview(complete);
+  assert.equal(beforeConfirmation.basal, 1552);
+  assert.ok(beforeConfirmation.expenditure > beforeConfirmation.basal);
+  assert.equal(beforeConfirmation.plan, null);
+  assert.match(beforeConfirmation.message, /Confirme/);
+  const confirmed = estimatePlanPreview({ ...complete, eligible: true });
+  assert.ok(confirmed.plan.calories > 0);
+  assert.equal(confirmed.plan.protein, 112);
+  assert.equal(confirmed.message, null);
+  assert.notEqual(estimatePlanPreview({ ...complete, activity: "sedentary", workouts: 0 }).expenditure, beforeConfirmation.expenditure);
+});
+
+test("l’aperçu explique un objectif incohérent ou un rythme hors limites", () => {
+  const inconsistent = estimatePlanPreview({ ...goal, kind: "lose", targetWeight: 75 });
+  assert.equal(inconsistent.weeks, null);
+  assert.match(inconsistent.message, /sens de ton objectif/);
+  const unsafe = estimatePlanPreview({ ...goal, kind: "lose", targetWeight: 65, pace: 0.75 });
+  assert.equal(unsafe.plan, null);
+  assert.match(unsafe.message, /minimum de sécurité/);
+  assert.match(unsafe.message, /rythme plus doux/);
+  const lowWeight = estimatePlanPreview({ ...goal, kind: "lose", targetWeight: 50 });
+  assert.equal(lowWeight.weeks, null);
+  assert.equal(lowWeight.basal, null);
+  assert.match(lowWeight.message, /accompagnement professionnel/);
+});
+
+test("le formulaire indique ce qui manque avant de calculer les cibles", () => {
+  const html = renderToStaticMarkup(createElement(GoalForm, { goal: { ...goal, eligible: false }, onSave() {}, onCancel() {} }));
+  assert.match(html, /Mon objectif/);
+  assert.match(html, /Confirme les conditions de santé/);
+  assert.match(html, /Enregistrer mon objectif/);
+});
+
+test("le journal affiche les données saisies et annonce l’absence de débrief IA", () => {
+  const today = new Date();
+  const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const data = { goal, startingWeight: 70, entries: { [date]: { ...emptyEntry(date), meals: "Repas test", calories: 1800, protein: 85, weight: 69 } } };
+  const html = renderToStaticMarkup(createElement(Journal, { data, setData() {}, onEdit() {}, hideWeight: false, setHideWeight() {} }));
+  assert.match(html, /Repas test/);
+  assert.match(html, /1.800/);
+  assert.match(html, /L’analyse IA n’est pas encore disponible/);
+  assert.match(html, /Mon objectif/);
+  const hidden = renderToStaticMarkup(createElement(Journal, { data, setData() {}, onEdit() {}, hideWeight: true, setHideWeight() {} }));
+  assert.doesNotMatch(hidden, /69,0 kg/);
+  assert.doesNotMatch(hidden, /Pesée du matin/);
+});
