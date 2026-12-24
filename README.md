@@ -117,6 +117,10 @@ La persistance est isolée derrière `goalStorage.ts`. Pour brancher plus tard u
 
 ## Palette
 
+Les palettes de l’application incluent Blue et Dreamland. Pour les enregistrer
+sur une base existante, appliquer la migration
+`supabase/migrations/202612240004_blue_dreamland_palettes.sql`.
+
 | Nom | HEX | Usage |
 |---|---|---|
 | Vanilla Cream | `#FFF7E6` | fond clair |

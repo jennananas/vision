@@ -15,6 +15,7 @@ after(() => server.close());
 const { palettes, isPaletteId } = await server.ssrLoadModule("/src/features/auth/palettes.ts");
 const { ProfileSettings } = await server.ssrLoadModule("/src/features/auth/components/ProfileSettings.tsx");
 const css = await readFile(new URL("../src/styles/palettes.css", import.meta.url), "utf8");
+const paletteMigration = await readFile(new URL("../supabase/migrations/202612240004_blue_dreamland_palettes.sql", import.meta.url), "utf8");
 
 function luminance(hex) {
   const channels = hex.match(/[0-9a-f]{2}/gi).map((part) => {
@@ -27,6 +28,14 @@ function luminance(hex) {
 function contrast(first, second) {
   const values = [luminance(first), luminance(second)].sort((a, b) => b - a);
   return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+function blend(foreground, background, opacity) {
+  const channels = (color) => color.match(/[0-9a-f]{2}/gi).map((part) => parseInt(part, 16));
+  const backgroundChannels = channels(background);
+  return `#${channels(foreground).map((value, index) =>
+    Math.round(value * opacity + backgroundChannels[index] * (1 - opacity)).toString(16).padStart(2, "0")
+  ).join("")}`;
 }
 
 test("les choix de palette sélectionnent la valeur du profil et rejettent les valeurs inconnues", () => {
@@ -47,6 +56,14 @@ test("les choix de palette sélectionnent la valeur du profil et rejettent les v
   assert.match(spring, /<input[^>]*checked=""[^>]*value="green"/);
   assert.match(spring, />Spring</);
   assert.doesNotMatch(spring, />Green</);
+  for (const [id, label] of [["blue", "Blue"], ["dreamland", "Dreamland"]]) {
+    assert.equal(isPaletteId(id), true);
+    const selected = renderToStaticMarkup(createElement(ProfileSettings, {
+      ...props, profile: { ...props.profile, palette: id },
+    }));
+    assert.match(selected, new RegExp(`<input[^>]*checked=""[^>]*value="${id}"`));
+    assert.match(selected, new RegExp(`>${label}<`));
+  }
 });
 
 test("les couleurs principales de chaque palette gardent un contraste lisible", () => {
@@ -60,6 +77,7 @@ test("les couleurs principales de chaque palette gardent un contraste lisible", 
       [color("sidebar-text"), color("sidebar")],
       [color("sidebar-active-text"), color("sidebar-active")],
       [color("ink"), color("blush")],
+      [color("ink"), color("sage")],
       [color("ink"), color("misty")],
     ]) {
       assert.ok(contrast(foreground, background) >= 4.5, `${id}: ${foreground} sur ${background}`);
@@ -67,8 +85,46 @@ test("les couleurs principales de chaque palette gardent un contraste lisible", 
   }
 });
 
-test("les palettes tropicale, latte et spring conservent le fond Vision", () => {
-  for (const id of ["tropical", "latte", "green"]) {
+test("les nouvelles palettes utilisent les cinq couleurs des modèles avec un contraste lisible", () => {
+  const examples = {
+    blue: ["#133c55", "#386fa4", "#59a5d8", "#84d2f6", "#91e5f6"],
+    dreamland: ["#cdb4db", "#ffc8dd", "#ffafcc", "#bde0fe", "#a2d2ff"],
+  };
+  for (const [id, expected] of Object.entries(examples)) {
+    const block = css.match(new RegExp(`:root\\[data-palette="${id}"\\] \\{([^}]+)\\}`))[1];
+    for (const hex of expected) assert.ok(block.includes(hex), `${id} utilise ${hex}`);
+    const color = (name) => block.match(new RegExp(`--theme-${name}:\\s*(#[0-9a-f]{6})`, "i"))[1];
+    for (const [foreground, background] of [
+      ["#fffaf6", color("primary")],
+      [color("ink"), color("soft")],
+      [color("ink"), color("accent")],
+      [color("muted"), color("soft")],
+    ]) {
+      assert.ok(contrast(foreground, background) >= 4.5, `${id}: ${foreground} sur ${background}`);
+    }
+  }
+});
+
+test("les descriptions des objectifs accomplis restent lisibles avec les nouvelles palettes", () => {
+  const rule = css.match(/:root:is\(\[data-palette="blue"\], \[data-palette="dreamland"\]\) :is\(\s*\.goal-card\.is-done \.goal-content,[^}]+\)\s*\{\s*opacity:\s*([\d.]+);/);
+  assert.ok(rule, "l'opacité des objectifs accomplis est définie pour les nouvelles palettes");
+  const opacity = Number(rule[1]);
+  for (const id of ["blue", "dreamland"]) {
+    const block = css.match(new RegExp(`:root\\[data-palette="${id}"\\] \\{([^}]+)\\}`))[1];
+    const color = (name) => block.match(new RegExp(`--theme-${name}:\\s*(#[0-9a-f]{6})`, "i"))[1];
+    const surface = color("surface");
+    const foreground = blend(color("muted"), surface, opacity);
+    assert.ok(contrast(foreground, surface) >= 4.5, `${id}: description d'objectif accompli`);
+  }
+});
+
+test("la migration conserve les anciennes palettes et autorise les nouvelles", () => {
+  const allowed = [...paletteMigration.match(/check\s*\(palette\s+in\s*\(([^)]+)\)/i)[1].matchAll(/'([^']+)'/g)].map((match) => match[1]).sort();
+  assert.deepEqual(allowed, palettes.map(({ id }) => id).sort());
+});
+
+test("les palettes claires conservent le fond Vision", () => {
+  for (const id of ["tropical", "latte", "green", "blue", "dreamland"]) {
     const block = css.match(new RegExp(`:root\\[data-palette="${id}"\\] \\{([^}]+)\\}`))[1];
     assert.match(block, /--theme-bg:\s*#fffaf6\b/i);
   }
