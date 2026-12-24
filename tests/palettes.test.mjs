@@ -15,6 +15,7 @@ after(() => server.close());
 const { palettes, isPaletteId } = await server.ssrLoadModule("/src/features/auth/palettes.ts");
 const { ProfileSettings } = await server.ssrLoadModule("/src/features/auth/components/ProfileSettings.tsx");
 const css = await readFile(new URL("../src/styles/palettes.css", import.meta.url), "utf8");
+const dietCss = await readFile(new URL("../src/features/diet-journal/diet-journal.css", import.meta.url), "utf8");
 const paletteMigration = await readFile(new URL("../supabase/migrations/202612240004_blue_dreamland_palettes.sql", import.meta.url), "utf8");
 
 function luminance(hex) {
@@ -82,6 +83,47 @@ test("les couleurs principales de chaque palette gardent un contraste lisible", 
       [color("ink"), color("misty")],
     ]) {
       assert.ok(contrast(foreground, background) >= 4.5, `${id}: ${foreground} sur ${background}`);
+    }
+  }
+});
+
+test("les cartes KPI du Diet journal suivent chaque thème et gardent un texte lisible", () => {
+  const metricRules = ["pink", "blue", "lilac", "yellow", "green"].map((name) => {
+    const rule = dietCss.match(new RegExp(`\\.diet-metric\\.${name}\\s*\\{\\s*background:\\s*var\\(--theme-([\\w-]+),\\s*(#[0-9a-f]{6})\\)`, "i"));
+    assert.ok(rule, `couleur de la carte ${name}`);
+    return { token: rule[1], fallback: rule[2] };
+  });
+  const planRules = [
+    dietCss.match(/\.diet-plan-kpis > div \{[^}]*background:\s*var\(--theme-([\w-]+),\s*(#[0-9a-f]{6})\)/i),
+    dietCss.match(/\.diet-plan-kpis > div \+ div \{\s*background:\s*var\(--theme-([\w-]+),\s*(#[0-9a-f]{6})\)/i),
+  ];
+  assert.ok(planRules.every(Boolean), "les deux cartes du plan utilisent la palette");
+  assert.match(dietCss, /\.diet-metric \{[^}]*color:\s*var\(--theme-ink,\s*#4d315a\)/i);
+  assert.match(dietCss, /\.diet-plan-kpis > div \{[^}]*color:\s*var\(--theme-ink,\s*#4d315a\)/i);
+  const backgrounds = [...metricRules, ...planRules.map((rule) => ({ token: rule[1], fallback: rule[2] }))];
+  for (const { fallback } of backgrounds) assert.ok(contrast("#4d315a", fallback) >= 4.5, `défaut : ${fallback}`);
+  for (const { id } of palettes.filter((palette) => palette.id !== "default")) {
+    const block = css.match(new RegExp(`:root\\[data-palette="${id}"\\] \\{([^}]+)\\}`))[1];
+    const color = (name) => block.match(new RegExp(`--theme-${name}:\\s*(#[0-9a-f]{6})`, "i"))[1];
+    for (const { token } of backgrounds) {
+      assert.ok(contrast(color("ink"), color(token)) >= 4.5, `${id}: texte sur ${token}`);
+    }
+  }
+});
+
+test("les cercles du débrief suivent les couleurs du thème et restent visibles", () => {
+  const rings = [".diet-ring", ".diet-ring.pink"].map((selector) => {
+    const escaped = selector.replaceAll(".", "\\.");
+    const rule = dietCss.match(new RegExp(`:root\\[data-palette\\]:not\\(\\[data-palette="default"\\]\\) ${escaped}\\s*\\{\\s*border-color:\\s*color-mix\\(in srgb,\\s*var\\(--theme-([\\w-]+)\\),\\s*var\\(--theme-ink\\)\\s*(\\d+)%\\)`));
+    assert.ok(rule, `couleur du cercle ${selector}`);
+    return { token: rule[1], inkRatio: Number(rule[2]) / 100 };
+  });
+  for (const { id } of palettes.filter((palette) => palette.id !== "default")) {
+    const block = css.match(new RegExp(`:root\\[data-palette="${id}"\\] \\{([^}]+)\\}`))[1];
+    const color = (name) => block.match(new RegExp(`--theme-${name}:\\s*(#[0-9a-f]{6})`, "i"))[1];
+    for (const { token, inkRatio } of rings) {
+      const ring = blend(color("ink"), color(token), inkRatio);
+      assert.ok(contrast(ring, color("soft")) >= 3, `${id}: cercle ${token} sur le fond du débrief`);
     }
   }
 });
