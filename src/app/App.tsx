@@ -175,6 +175,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
   } = useHiddenPages(userId);
   const {
     navigationOrder,
+    isLoading: isNavigationOrderLoading,
     error: navigationOrderError,
     isSaving: isNavigationOrderSaving,
     saveNavigationOrder,
@@ -470,7 +471,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
         <Sidebar
           active={page}
           hiddenPages={hiddenPages}
-          isSaving={areHiddenPagesSaving || isNavigationOrderSaving}
+          isSaving={areHiddenPagesSaving || isNavigationOrderLoading || isNavigationOrderSaving}
           navigationOrder={navigationOrder}
           onReorder={(next) => void saveNavigationOrder(next)}
           onHide={(target) => void changePageVisibility(target, true)}

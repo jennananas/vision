@@ -34,6 +34,7 @@
   --theme-sidebar: #28223b; --theme-sidebar-text: #e1d8e9;
   --theme-sidebar-active: #51445f; --theme-sidebar-active-text: #fffaff;
   --theme-blush: #58465a; --theme-sage: #4d5264; --theme-misty: #45465f;
+  --page-title-color: var(--theme-ink);
 }
 :root[data-palette="latte"] {
   --theme-bg: #fffaf6; --theme-surface: #fffdf9; --theme-soft: #f0dfce;
@@ -187,6 +188,11 @@
   .pixel-overview-copy small, .pixel-new-grid-heading p, .pixel-grid-instruction,
   .profile-palettes > p, .profile-hidden-pages p, .profile-photo-hint
 ) { color: var(--theme-muted); }
+
+:root[data-palette]:not([data-palette="default"]) .main-content :is(.dashboard-top, .dashboard-heading, .goals-page-header, .arc-page-heading, .diet-header, .diet-title, .wishlist-heading, .victories-heading, .bilan-heading) h1,
+:root[data-palette]:not([data-palette="default"]) .main-content .pixel-page > .pixel-page-title {
+  color: var(--page-title-color, var(--theme-primary));
+}
 
 :root[data-palette]:not([data-palette="default"]) :is(
   .arc-preview, .arc-hero

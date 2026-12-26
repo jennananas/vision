@@ -63,6 +63,10 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
     return tasks.length ? [{ routine, tasks }] : [];
   });
   const checkedRoutines = data.routineChecks[today] ?? [];
+  const pendingRoutines = activeRoutines.flatMap(({ routine, tasks }) => {
+    const pending = tasks.filter((task) => !checkedRoutines.includes(task.id));
+    return pending.length ? [`${routine.name} : ${pending.map((task) => task.title).join(", ")}`] : [];
+  });
   const arc = arcs.find((item) => item.status === "active" && item.startDate <= today && item.endDate >= today);
   const week = weekKey(today);
   const weeklyRules = arc?.weeklyRules.filter((rule) =>
@@ -109,7 +113,7 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
       <OverviewPanel className="dashboard-progress" goals={goals} stats={stats} deadline={deadline} />
     </header>
     <div className="dashboard-kpis"><span>🌸 <strong>{streak} j</strong> série en cours</span><span>✦ <strong>{stats.percentage} %</strong> année</span><span>✓ <strong>{doneTasks}</strong> tâches faites</span><span>★ <strong>{victoriesCount}</strong> victoires</span></div>
-    <div className="dashboard-now"><span><small>MAINTENANT</small><strong>{activeRoutines.length ? activeRoutines.map(({ routine }) => routine.name).join(" · ") : "Rien à faire pour le moment"}</strong></span><span><small>ENSUITE</small><strong>{nextEvent ? `${new Date(nextEvent.start).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${nextEvent.title}` : calendar.connected ? "Pas d’autre événement aujourd’hui" : "Connecte ton agenda"}</strong></span></div>
+    <div className="dashboard-now"><span><small>MAINTENANT</small><strong>{pendingRoutines.length ? pendingRoutines.join(" · ") : "Rien à faire pour le moment"}</strong></span><span><small>ENSUITE</small><strong>{nextEvent ? `${new Date(nextEvent.start).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${nextEvent.title}` : calendar.connected ? "Pas d’autre événement aujourd’hui" : "Connecte ton agenda"}</strong></span></div>
     <div className="dashboard-columns">
       <div className="dashboard-column">
         <Panel title="Mes routines" meta={`${activeRoutines.length} en cours`}>
@@ -125,6 +129,10 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
             </div>;
           }) : <p className="dashboard-muted">Rien à faire pour le moment.</p>}
         </Panel>
+        {arc && (arc.dailyRules.length > 0 || weeklyRules.length > 0) && <Panel title="Mon arc" meta={arc.name}>
+          {arc.dailyRules.map((rule) => <label className="dashboard-check" key={rule.id}><input type="checkbox" checked={(arc.dailyChecks[today] ?? []).includes(rule.id)} onChange={(event) => { const checked = event.currentTarget.checked; setArcs((current) => current.map((item) => { if (item.id !== arc.id) return item; const existing = item.dailyChecks[today] ?? []; return { ...item, dailyChecks: { ...item.dailyChecks, [today]: checked ? [...new Set([...existing, rule.id])] : existing.filter((id) => id !== rule.id) } }; })); }} /><span>{rule.name}</span><small>quotidien</small></label>)}
+          {weeklyRules.map((rule) => <label className="dashboard-check" key={rule.id}><input type="checkbox" checked={(arc.weeklyDailyChecks?.[today] ?? []).includes(rule.id)} onChange={(event) => { const checked = event.currentTarget.checked; setArcs((current) => current.map((item) => item.id === arc.id ? setDashboardWeeklyRule(item, today, rule, checked) : item)); }} /><span>{rule.name}</span><small>{getWeeklyCount(arc, week, rule)}/{rule.frequency ?? 1} cette semaine</small></label>)}
+        </Panel>}
         <Panel title="Brain dump & to-do" meta={`${doneTasks}/${data.tasks.length} faites`}>
           <p className="dashboard-muted">Vide ta tête ici, on s’occupe de trier.</p>
           <textarea aria-label="Brain dump" placeholder="Tout ce qui te passe par la tête…" value={brainDump} onChange={(event) => setBrainDump(event.target.value)} />
@@ -132,10 +140,6 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
           {aiError && <p className="storage-error" role="alert">{aiError}</p>}
           <form className="dashboard-inline dashboard-add-task" onSubmit={addTask}><input aria-label="Nouvelle tâche" value={newTask} maxLength={200} onChange={(event) => setNewTask(event.target.value)} placeholder="Ajouter une tâche manuellement…" /><button type="submit" className="dashboard-primary" disabled={!newTask.trim()}><Plus size={16} /> Ajouter</button></form>
           {data.tasks.map((task) => <div className="dashboard-task-row" key={task.id}><label className="dashboard-check"><input type="checkbox" checked={task.completed} onChange={(event) => { const checked = event.currentTarget.checked; setData((current) => ({ ...current, tasks: current.tasks.map((item) => item.id === task.id ? { ...item, completed: checked } : item) })); }} /><span>{task.title}</span></label><button className="dashboard-icon-button" type="button" aria-label={`Supprimer ${task.title}`} onClick={() => setData((current) => ({ ...current, tasks: current.tasks.filter((item) => item.id !== task.id) }))}><Trash2 size={15} /></button></div>)}
-          {arc && (arc.dailyRules.length > 0 || weeklyRules.length > 0) && <div className="dashboard-arc-rules"><p className="dashboard-eyebrow">MON ARC · {arc.name}</p>
-            {arc.dailyRules.map((rule) => <label className="dashboard-check" key={rule.id}><input type="checkbox" checked={(arc.dailyChecks[today] ?? []).includes(rule.id)} onChange={(event) => { const checked = event.currentTarget.checked; setArcs((current) => current.map((item) => { if (item.id !== arc.id) return item; const existing = item.dailyChecks[today] ?? []; return { ...item, dailyChecks: { ...item.dailyChecks, [today]: checked ? [...new Set([...existing, rule.id])] : existing.filter((id) => id !== rule.id) } }; })); }} /><span>{rule.name}</span><small>quotidien</small></label>)}
-            {weeklyRules.map((rule) => <label className="dashboard-check" key={rule.id}><input type="checkbox" checked={(arc.weeklyDailyChecks?.[today] ?? []).includes(rule.id)} onChange={(event) => { const checked = event.currentTarget.checked; setArcs((current) => current.map((item) => item.id === arc.id ? setDashboardWeeklyRule(item, today, rule, checked) : item)); }} /><span>{rule.name}</span><small>{getWeeklyCount(arc, week, rule)}/{rule.frequency ?? 1} cette semaine</small></label>)}
-          </div>}
         </Panel>
       </div>
       <div className="dashboard-column">

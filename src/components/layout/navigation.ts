@@ -50,3 +50,11 @@ export function normalizeNavigationOrder(value: unknown): Page[] {
   const defaults = navigationItems.map(({ page }) => page);
   return [...unique, ...defaults.filter((page) => !unique.includes(page))];
 }
+
+export function moveNavigationPage(order: Page[], dragged: Page, target: Page, placement: "before" | "after"): Page[] {
+  if (dragged === target || !order.includes(dragged) || !order.includes(target)) return order;
+  const next = order.filter((page) => page !== dragged);
+  const targetIndex = next.indexOf(target);
+  next.splice(targetIndex + (placement === "after" ? 1 : 0), 0, dragged);
+  return next;
+}

@@ -29,6 +29,10 @@ export function useNavigationOrder(userId: string) {
         if (loadError) setError(loadError.message);
         else setNavigationOrder(normalizeNavigationOrder(data?.payload));
         setIsLoading(false);
+      }, (loadError: unknown) => {
+        if (!active) return;
+        setError(loadError instanceof Error ? loadError.message : "Impossible de charger l’ordre de navigation.");
+        setIsLoading(false);
       });
     return () => { active = false; };
   }, [userId]);
@@ -43,18 +47,26 @@ export function useNavigationOrder(userId: string) {
     }
     setIsSaving(true);
     setError(null);
-    const { error: saveError } = await client
-      .from("user_documents")
-      .upsert(
-        { user_id: userId, document_key: "navigation_order", payload: normalized },
-        { onConflict: "user_id,document_key" },
-      );
-    setIsSaving(false);
-    if (saveError) {
-      setError(saveError.message);
+    try {
+      const { error: saveError } = await client
+        .from("user_documents")
+        .upsert(
+          { user_id: userId, document_key: "navigation_order", payload: normalized },
+          { onConflict: "user_id,document_key" },
+        );
+      if (saveError) {
+        setError(saveError.code === "23514" && saveError.message.includes("user_documents_document_key_check")
+          ? "L’ordre n’a pas été enregistré : applique la migration Supabase 202612240007_navigation_order.sql, puis réessaie."
+          : saveError.message);
+        return false;
+      }
+      return true;
+    } catch (saveError: unknown) {
+      setError(saveError instanceof Error ? saveError.message : "Impossible d’enregistrer l’ordre de navigation.");
       return false;
+    } finally {
+      setIsSaving(false);
     }
-    return true;
   }
 
   return { navigationOrder, isLoading, error, isSaving, saveNavigationOrder };

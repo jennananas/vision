@@ -122,6 +122,12 @@ base existante. Les routines, tâches et notes sont enregistrées dans Supabase 
 les arcs restent partagés avec la page Arcs. Sans configuration externe, les
 tâches manuelles, routines, notes et arcs restent disponibles.
 
+Pour enregistrer l’ordre personnalisé des modules de la barre latérale sur une
+base existante, appliquer `supabase/migrations/202612240007_navigation_order.sql`
+dans l’éditeur SQL Supabase (ou via les migrations du projet). Cette migration
+autorise la clé `navigation_order` sans modifier les documents existants. Après
+son application, réessaie le déplacement pour enregistrer l’ordre.
+
 ### Google Calendar
 
 1. Dans Google Cloud, créer un projet, activer Google Calendar API et configurer

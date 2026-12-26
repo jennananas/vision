@@ -31,6 +31,28 @@ test("le Dashboard affiche les indicateurs du board et une note sans bouton de s
   assert.doesNotMatch(html, /<button[^>]*aria-label="Supprimer la note"/);
 });
 
+test("Maintenant suit les tâches restantes et Mon arc est une section distincte sous les routines", () => {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const props = {
+    username: "Jen", avatar: null, goals: [], stats: { totalGoals: 0, totalSteps: 0, completedSteps: 0, percentage: 0 },
+    deadline: null, victoriesCount: 0, setArcs() {}, setData() {}, onOpenSettings() {},
+    routines: [{ id: "r", type: "frequency", name: "Maison", tasks: [{ id: "a", title: "Vaisselle" }, { id: "b", title: "Aspirateur" }] }],
+    arcs: [{ id: "arc", name: "Défi", startDate: today, endDate: today, status: "active", why: "", dailyRules: [{ id: "rule", name: "Lire" }], weeklyRules: [], rewards: [], objectives: [], dailyChecks: {}, weeklyChecks: {} }],
+    calendar: { connected: false, events: [], loading: false, error: null },
+  };
+  const render = (checked) => renderToStaticMarkup(createElement(TooltipProvider, null, createElement(DashboardPage, {
+    ...props, data: { tasks: [], notes: [], routineChecks: { [today]: checked } },
+  })));
+  const initial = render([]);
+  assert.match(initial, /Maison : Vaisselle, Aspirateur/);
+  assert.ok(initial.indexOf("Mes routines") < initial.indexOf("Mon arc"));
+  assert.ok(initial.indexOf("Mon arc") < initial.indexOf("Brain dump &amp; to-do"));
+  assert.match(render(["a"]), /Maison : Aspirateur/);
+  assert.match(render(["a", "b"]), /Rien à faire pour le moment/);
+  assert.match(render(["b"]), /Maison : Vaisselle/);
+});
+
 test("l’accueil affiche une initiale en l’absence de photo", () => {
   const html = renderToStaticMarkup(createElement(DashboardWelcome, { username: "Jen", avatar: null }));
   assert.doesNotMatch(html, /JEUDI 24 DÉCEMBRE/);

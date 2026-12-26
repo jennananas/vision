@@ -8,6 +8,7 @@
 
 :root {
   font-family: 'DM Sans', sans-serif;
+  --title-font: 'Space Grotesk', sans-serif;
   color: #2D3A47;
   background: #fffaf6;
   font-synthesis: none;
@@ -879,12 +880,29 @@ h1 { margin: 0; color: var(--rosewood); font-family: 'Space Grotesk', serif; fon
 }
 
 .app-sidebar-menu-item {
+  position: relative;
   cursor: grab;
 }
 
 .app-sidebar-menu-item:active {
   cursor: grabbing;
 }
+
+.app-sidebar-menu-item.is-dragging { opacity: .4; }
+.app-sidebar-menu-item:is(.drop-before, .drop-after)::after {
+  position: absolute;
+  right: 4px;
+  left: 4px;
+  z-index: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--theme-sidebar-text, var(--rosewood));
+  box-shadow: 0 0 0 1px var(--theme-sidebar, #fff8f4);
+  content: "";
+  pointer-events: none;
+}
+.app-sidebar-menu-item.drop-before::after { top: -2px; }
+.app-sidebar-menu-item.drop-after::after { bottom: 1px; }
 
 .routine-task-row {
   cursor: grab;
@@ -948,4 +966,48 @@ h1 { margin: 0; color: var(--rosewood); font-family: 'Space Grotesk', serif; fon
     padding-left: 12px;
     padding-right: 12px;
   }
+}
+
+.main-content :is(.dashboard-page, .goals-page-layout, .arc-page, .diet-page, .wishlist-page, .pixel-page, .victories-page, .bilan-page) {
+  display: flow-root;
+  width: 100%;
+  min-width: 0;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 60px) 80px;
+}
+
+.main-content :is(.dashboard-top, .dashboard-heading, .goals-page-header, .arc-page-heading, .diet-header, .diet-title, .wishlist-heading, .victories-heading, .bilan-heading) h1,
+.main-content .pixel-page > .pixel-page-title {
+  margin: 8px 0;
+  color: var(--page-title-color, var(--theme-primary, #70477f));
+  font-family: var(--title-font);
+  font-size: clamp(30px, 3.2vw, 42px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -.02em;
+}
+
+.main-content :is(.dashboard-heading, .arc-page-heading, .diet-header, .wishlist-heading, .victories-heading, .bilan-heading) {
+  margin: 0 0 24px;
+}
+.main-content .arc-page > .arc-page-heading:not(:first-child),
+.main-content .diet-page > .diet-title:not(:first-child) { margin-top: 20px; }
+.main-content .diet-page > .diet-title:first-child { margin: 0 0 24px; }
+.main-content .goals-page-header { display: flow-root; margin: 0; }
+.main-content .goals-page-header > .overview-panel { margin-top: 24px; }
+.main-content .pixel-page > .pixel-page-title { margin-bottom: 24px; }
+.main-content .dashboard-greeting { justify-content: flex-start; }
+.main-content .dashboard-top .welcome-heading { align-items: flex-start; }
+.main-content .dashboard-kpis { margin-top: 24px; }
+
+.main-content :is(.dashboard-heading, .arc-page-heading, .diet-header, .wishlist-heading, .victories-heading) > div > p,
+.main-content :is(.arc-page-heading, .diet-title, .bilan-heading) > p {
+  max-width: none;
+  margin: 0;
+  color: var(--theme-muted, #877591);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
 }

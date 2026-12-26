@@ -66,7 +66,6 @@
 .dashboard-add-task input { flex: 1; min-width: 0; }
 .dashboard-task-row { display: flex; align-items: center; border-bottom: 1px solid #f0e8f0; }
 .dashboard-task-row .dashboard-check { flex: 1; border: 0; }
-.dashboard-arc-rules { margin-top: 20px; }
 .dashboard-notes { display: grid; gap: 12px; margin: 4px 3px 16px; }
 .dashboard-notes article { position: relative; border-radius: 5px; padding: 13px 15px; background: #fce4ee; box-shadow: 0 4px 9px rgba(70, 46, 69, .14); overflow-wrap: anywhere; transform: rotate(-1deg); }
 .dashboard-notes article:nth-child(3n+2) { background: #e0efff; transform: rotate(1deg); }

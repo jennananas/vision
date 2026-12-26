@@ -11,7 +11,7 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { availablePage, DEFAULT_PAGE, navigationItems, normalizeHiddenPages, normalizeNavigationOrder } = await server.ssrLoadModule(
+const { availablePage, DEFAULT_PAGE, moveNavigationPage, navigationItems, normalizeHiddenPages, normalizeNavigationOrder } = await server.ssrLoadModule(
   "/src/components/layout/navigation.ts",
 );
 const { ProfileSettings } = await server.ssrLoadModule(
@@ -42,6 +42,14 @@ test("l’ordre de navigation reste complet et conserve les nouveaux modules abs
   assert.deepEqual(normalizeNavigationOrder(["inconnu", "goal", "goal"]), [
     "goal", "dashboard", "routines", "pixels", "arcs", "wishlist", "victories", "archive", "diet", "bilan",
   ]);
+});
+
+test("le déplacement avant ou après une cible conserve les modules masqués", () => {
+  const order = ["dashboard", "goal", "arcs", "diet"];
+  assert.deepEqual(moveNavigationPage(order, "diet", "goal", "before"), ["dashboard", "diet", "goal", "arcs"]);
+  assert.deepEqual(moveNavigationPage(order, "dashboard", "arcs", "after"), ["goal", "arcs", "dashboard", "diet"]);
+  assert.deepEqual(moveNavigationPage(order, "goal", "goal", "after"), order);
+  assert.deepEqual(order, ["dashboard", "goal", "arcs", "diet"]);
 });
 
 test("les paramètres affichent seulement les modules masqués à réactiver", () => {
