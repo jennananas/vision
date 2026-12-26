@@ -132,6 +132,7 @@ export function OverviewTimeline({ goals }: OverviewTimelineProps) {
                   side="top"
                   align="center"
                   sideOffset={8}
+                  showArrow={false}
                 >
                   <strong className="overview-timeline-tooltip-title">
                     {month.name}

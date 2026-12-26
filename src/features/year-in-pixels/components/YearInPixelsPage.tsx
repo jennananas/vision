@@ -431,7 +431,6 @@ function PixelGridHeader({
   return (
     <header className="pixel-header">
       <div className="pixel-header-top">
-        <h1>Mes grilles</h1>
         <nav className="pixel-grid-switcher" aria-label="Sélectionner une grille">
           {grids.map((grid) => (
             <button
@@ -522,6 +521,8 @@ export function YearInPixelsPage({ userId }: { userId: string }) {
   const [selectedGridId, setSelectedGridId] = useState<string | null>(null);
   const [selectedLegendId, setSelectedLegendId] = useState<string | null>(null);
   const activeGrid = grids.find((grid) => grid.id === activeGridId) ?? null;
+  const selectedGrid = grids.find((grid) => grid.id === selectedGridId) ?? grids[0];
+  const overviewGrids = selectedGrid ? [selectedGrid, ...grids.filter((grid) => grid.id !== selectedGrid.id)] : grids;
 
   function handleCreate(input: CreatePixelGridInput) {
     const grid = addGrid(input);
@@ -551,6 +552,7 @@ export function YearInPixelsPage({ userId }: { userId: string }) {
 
   return (
     <section className="pixel-page">
+      <h1 className="pixel-page-title">Mes grilles</h1>
       <div className="pixel-page-content">
         {isLoading || arePalettesLoading ? (
           <p role="status">Chargement de tes grilles…</p>
@@ -582,7 +584,7 @@ export function YearInPixelsPage({ userId }: { userId: string }) {
             <section className="pixel-overview" aria-labelledby="pixel-overview-title">
               {grids.length > 0 ? (
                 <div className="pixel-overview-list">
-                  {grids.map((grid) => (
+                  {overviewGrids.map((grid) => (
                     <PixelGridOverview
                       grid={grid}
                       key={grid.id}

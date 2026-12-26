@@ -831,3 +831,121 @@ h1 { margin: 0; color: var(--rosewood); font-family: 'Space Grotesk', serif; fon
     @apply font-sans;
   }
 }
+
+.main-content {
+  width: 100%;
+  min-width: 0;
+  padding-left: clamp(20px, 3.5vw, 56px);
+  padding-right: clamp(20px, 3.5vw, 56px);
+}
+
+.goal-progress-line {
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.goal-progress-line .progress-track {
+  min-width: 120px;
+  flex: 1 1 160px;
+}
+
+.goal-progress-line > span {
+  margin-left: auto;
+  flex: 0 1 auto;
+  white-space: normal;
+  text-align: right;
+}
+
+.goal-card .step-scroll-area {
+  width: 100%;
+  max-width: 100%;
+  height: 110px;
+  overflow: hidden;
+}
+
+.goal-card .step-scroll-area [data-slot="scroll-area-viewport"] {
+  padding-right: 8px;
+  overscroll-behavior: contain;
+}
+
+.goal-card .step-title {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.app-sidebar-menu-item {
+  cursor: grab;
+}
+
+.app-sidebar-menu-item:active {
+  cursor: grabbing;
+}
+
+.routine-task-row {
+  cursor: grab;
+}
+
+.routine-drag-handle {
+  flex: 0 0 auto;
+  color: var(--theme-muted, #77727a);
+  cursor: grab;
+}
+
+.wish-abandon-button {
+  display: block;
+  margin: 10px 0 0 auto;
+  color: #9b5962;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.main-content h1 {
+  font-size: clamp(30px, 3.2vw, 42px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.main-content h2 {
+  font-size: clamp(22px, 2vw, 26px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.main-content h3 {
+  font-size: clamp(17px, 1.5vw, 20px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+@media (max-width: 680px) {
+  .main-content {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .main-content h1 {
+    font-size: 30px;
+  }
+
+  .main-content h2 {
+    font-size: 21px;
+  }
+
+  .main-content h3 {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 390px) {
+  .main-content {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}

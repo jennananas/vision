@@ -11,6 +11,7 @@ export type UserDocumentKey =
   | "routines"
   | "dashboard"
   | "diet_journal"
+  | "navigation_order"
   | "wall_quote";
 
 interface UserDocumentState<T> {

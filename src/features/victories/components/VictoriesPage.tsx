@@ -26,7 +26,6 @@ export function VictoriesPage({ victories, addVictory }: VictoriesPageProps) {
     <section className="victories-page">
       <header className="victories-heading">
         <div>
-          <p className="section-kicker">CÉLÉBRER · SE SOUVENIR · FLEURIR</p>
           <h1>Ma jarre à victoires <span>✿</span></h1>
           <p className="victories-subtitle">
             Chaque petit accomplissement mérite sa fleur.

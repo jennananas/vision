@@ -29,6 +29,10 @@ export function remainingDays(wish: Pick<Wish, "addedOn">, today: string): numbe
   return Math.max(0, daysBetween(today, decisionDate(wish)));
 }
 
+export function canAbandonWish(wish: Pick<Wish, "status">): boolean {
+  return wish.status === "pending";
+}
+
 export function wishlistStats(items: Wish[], today: string) {
   const pending = items.filter((item) => item.status === "pending");
   return {

@@ -94,12 +94,12 @@ test("les cartes KPI du Diet journal suivent chaque thème et gardent un texte l
     return { token: rule[1], fallback: rule[2] };
   });
   const planRules = [
-    dietCss.match(/\.diet-plan-kpis > div \{[^}]*background:\s*var\(--theme-([\w-]+),\s*(#[0-9a-f]{6})\)/i),
-    dietCss.match(/\.diet-plan-kpis > div \+ div \{\s*background:\s*var\(--theme-([\w-]+),\s*(#[0-9a-f]{6})\)/i),
+    dietCss.match(/\.diet-plan-kpis > :is\(div, button\) \{[^}]*background:\s*var\(--theme-([\w-]+),\s*(#[0-9a-f]{6})\)/i),
+    dietCss.match(/\.diet-plan-kpis > :nth-child\(2\) \{\s*background:\s*var\(--theme-([\w-]+),\s*(#[0-9a-f]{6})\)/i),
   ];
   assert.ok(planRules.every(Boolean), "les deux cartes du plan utilisent la palette");
   assert.match(dietCss, /\.diet-metric \{[^}]*color:\s*var\(--theme-ink,\s*#4d315a\)/i);
-  assert.match(dietCss, /\.diet-plan-kpis > div \{[^}]*color:\s*var\(--theme-ink,\s*#4d315a\)/i);
+  assert.match(dietCss, /\.diet-plan-kpis > :is\(div, button\) \{[^}]*color:\s*var\(--theme-ink,\s*#4d315a\)/i);
   const backgrounds = [...metricRules, ...planRules.map((rule) => ({ token: rule[1], fallback: rule[2] }))];
   for (const { fallback } of backgrounds) assert.ok(contrast("#4d315a", fallback) >= 4.5, `défaut : ${fallback}`);
   for (const { id } of palettes.filter((palette) => palette.id !== "default")) {

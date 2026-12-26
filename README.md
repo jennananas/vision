@@ -66,8 +66,11 @@ src/
 - Dashboard, page d’accueil : profil, routines quotidiennes, tâches manuelles ou organisées par IA,
   notes, règles de l’arc actif et agenda Google Calendar en lecture seule.
 - Goals : progression annuelle et gestion des objectifs.
-- Routines : création, modification et suppression de routines avec horaires et
-  tâches ; les coches repartent à zéro à chaque date locale.
+- Routines : timeblocks quotidiens ou routines sans horaire, avec une fréquence
+  par tâche (quotidienne, jour de semaine ou intervalle après réalisation). Les
+  tâches dues apparaissent sur le Dashboard ; les coches sont conservées par date
+  pour calculer la prochaine échéance. Les chevauchements horaires sont signalés
+  sans empêcher l’enregistrement.
 
 - Création d'objectifs avec titre, description, catégorie et image (URL).
 - Ajout d'étapes à chaque objectif.

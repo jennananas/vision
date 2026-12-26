@@ -11,9 +11,15 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { estimatePlan, estimatePlanPreview, planWarning, emptyEntry, weightAverage, dateOffset } = await server.ssrLoadModule("/src/features/diet-journal/diet.ts");
+const { estimatePlan, estimatePlanPreview, planCalculation, planWarning, emptyEntry, weightAverage, dateOffset, effectiveNutritionTargets } = await server.ssrLoadModule("/src/features/diet-journal/diet.ts");
 const { GoalForm, Journal } = await server.ssrLoadModule("/src/features/diet-journal/DietJournalPage.tsx");
 const goal = { kind: "maintain", weight: 70, targetWeight: 0, pace: 0.25, age: 30, height: 170, sex: "female", activity: "sedentary", workouts: 0, context: "", eligible: true };
+
+test("les objectifs nutritionnels personnalisés remplacent indépendamment les estimations", () => {
+  assert.deepEqual(effectiveNutritionTargets({ ...goal, customCalories: 2100, customProtein: null }), { calories: 2100, protein: 56 });
+  assert.deepEqual(effectiveNutritionTargets({ ...goal, customCalories: null, customProtein: 75 }), { calories: 1742, protein: 75 });
+  assert.deepEqual(effectiveNutritionTargets({ ...goal, customCalories: 0, customProtein: -1 }), { calories: 1742, protein: 56 });
+});
 
 test("Mifflin-St Jeor et les protéines varient selon le profil et l’activité", () => {
   assert.deepEqual(estimatePlan(goal), { basal: 1452, expenditure: 1742, calories: 1742, protein: 56, adjustment: 0 });
@@ -22,6 +28,16 @@ test("Mifflin-St Jeor et les protéines varient selon le profil et l’activité
   assert.equal(active.protein, 98);
   assert.ok(active.expenditure > 1742);
   assert.equal(estimatePlan({ ...goal, sex: "male" }).basal, 1618);
+});
+
+test("le détail utilise les mêmes facteurs que les calories et protéines estimées", () => {
+  for (const profile of [goal, { ...goal, activity: "active", workouts: 1 }, { ...goal, activity: "very-active", workouts: 3, kind: "gain", targetWeight: 75, pace: 0.5 }]) {
+    const plan = estimatePlan(profile);
+    const details = planCalculation(profile);
+    assert.ok(plan);
+    assert.equal(Math.round(details.expenditure + details.adjustment), plan.calories);
+    assert.equal(Math.round(profile.weight * details.proteinFactor), plan.protein);
+  }
 });
 
 test("aucune estimation n’est fournie en l’absence de conditions de sécurité", () => {
@@ -111,6 +127,10 @@ test("le formulaire indique ce qui manque avant de calculer les cibles", () => {
   assert.match(html, /Mon objectif/);
   assert.match(html, /Confirme les conditions de santé/);
   assert.match(html, /Enregistrer mon objectif/);
+  assert.doesNotMatch(html, /Détail du calcul des calories/);
+  const estimated = renderToStaticMarkup(createElement(GoalForm, { goal, onSave() {}, onCancel() {} }));
+  assert.match(estimated, /Détail du calcul des calories/);
+  assert.match(estimated, /Détail du calcul des protéines/);
 });
 
 test("le journal affiche les données saisies et annonce l’absence de débrief IA", () => {
@@ -122,7 +142,41 @@ test("le journal affiche les données saisies et annonce l’absence de débrief
   assert.match(html, /1.800/);
   assert.match(html, /L’analyse IA n’est pas encore disponible/);
   assert.match(html, /Mon objectif/);
+  const formattedDate = `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
+  assert.ok(html.includes(`${formattedDate} : 69,0 kg`));
   const hidden = renderToStaticMarkup(createElement(Journal, { data, setData() {}, onEdit() {}, hideWeight: true, setHideWeight() {} }));
   assert.doesNotMatch(hidden, /69,0 kg/);
   assert.doesNotMatch(hidden, /Pesée du matin/);
+});
+
+test("la courbe relie les pesées et gradue aussi les moyennes hors de la période affichée", () => {
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const old = dateOffset(today, -32);
+  const first = dateOffset(today, -29);
+  const entries = Object.fromEntries([[old, 100], [first, 70], [today, 72]].map(([date, weight]) => [date, { ...emptyEntry(date), weight }]));
+  const props = { data: { goal, startingWeight: 70, entries }, setData() {}, onEdit() {}, hideWeight: false, setHideWeight() {} };
+  const html = renderToStaticMarkup(createElement(Journal, props));
+  const lines = [...html.matchAll(/<polyline points="([^"]*)"/g)];
+  const points = [...html.matchAll(/class="diet-chart-point" style="left:([^%]+)%;top:([^%]+)%"/g)];
+  assert.equal(lines.length, 2);
+  assert.equal(points.length, 2);
+  assert.equal(lines[1][1], points.map((point) => `${point[1]},${point[2]}`).join(" "));
+  assert.notEqual(lines[0][1], lines[1][1]);
+  const axis = html.match(/<div class="diet-chart-y-axis"[^>]*>(.*?)<\/div>/)[1];
+  const ticks = [...axis.matchAll(/>([\d,]+) kg<\/span>/g)].map((match) => Number(match[1].replace(",", ".")));
+  assert.equal(ticks.length, 5);
+  assert.ok(ticks[0] >= 85);
+  assert.ok(ticks[4] <= 70);
+  for (const line of lines) {
+    for (const point of line[1].split(" ")) {
+      const y = Number(point.split(",")[1]);
+      assert.ok(y >= 12 && y <= 92);
+    }
+  }
+  const single = renderToStaticMarkup(createElement(Journal, { ...props, data: { ...props.data, entries: { [today]: entries[today] } } }));
+  assert.equal([...single.matchAll(/class="diet-chart-point"/g)].length, 1);
+  assert.match(single, /class="diet-chart-y-axis"/);
+  const hidden = renderToStaticMarkup(createElement(Journal, { ...props, hideWeight: true }));
+  assert.doesNotMatch(hidden, /class="diet-chart-y-axis"/);
 });

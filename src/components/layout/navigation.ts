@@ -42,3 +42,11 @@ export function normalizeHiddenPages(value: unknown): Page[] | null {
   const pages = value.map((page: unknown) => page === "home" ? "goal" : page);
   return pages.every(isPage) ? [...new Set(pages)] : null;
 }
+
+export function normalizeNavigationOrder(value: unknown): Page[] {
+  if (!Array.isArray(value)) return navigationItems.map(({ page }) => page);
+  const known = value.filter(isPage);
+  const unique = [...new Set(known)];
+  const defaults = navigationItems.map(({ page }) => page);
+  return [...unique, ...defaults.filter((page) => !unique.includes(page))];
+}

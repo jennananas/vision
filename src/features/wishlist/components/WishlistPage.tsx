@@ -28,6 +28,7 @@ export function WishlistPage({ userId }: { userId: string }) {
   const [decided, setDecided] = useState(false);
   const [editing, setEditing] = useState<Wish | null>(null);
   const [deleting, setDeleting] = useState<Wish | null>(null);
+  const [abandoning, setAbandoning] = useState<Wish | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const lists = data.lists ?? [];
@@ -58,7 +59,7 @@ export function WishlistPage({ userId }: { userId: string }) {
   }
 
   function decide(wish: Wish, status: WishStatus) {
-    if (status !== "pending" && remainingDays(wish, todayKey()) > 0) {
+    if (status === "purchased" && remainingDays(wish, todayKey()) > 0) {
       setNotice("Cette envie doit encore mûrir avant de pouvoir être décidée.");
       return;
     }
@@ -122,12 +123,13 @@ export function WishlistPage({ userId }: { userId: string }) {
       </div>
       <p className="wish-notice" role="status">{notice}</p>
       <div className="wish-grid">
-        {visible.map((wish) => <WishCard key={wish.id} wish={wish} today={today} colorIndex={Math.max(0, data.categories.indexOf(wish.category))} listName={lists.find((list) => list.id === wish.listId)?.name} onEdit={() => { setEditing(wish); setFormOpen(true); }} onDelete={() => setDeleting(wish)} onDecide={(status) => decide(wish, status)} />)}
+        {visible.map((wish) => <WishCard key={wish.id} wish={wish} today={today} colorIndex={Math.max(0, data.categories.indexOf(wish.category))} listName={lists.find((list) => list.id === wish.listId)?.name} onEdit={() => { setEditing(wish); setFormOpen(true); }} onDelete={() => setDeleting(wish)} onDecide={(status) => decide(wish, status)} onAbandon={() => setAbandoning(wish)} />)}
         {!decided && <button className="wish-add-card" type="button" onClick={() => { setEditing(null); setFormOpen(true); }}><span><Plus size={24} /></span><strong>Ajouter une envie</strong></button>}
       </div>
       {visible.length === 0 && <p className="wish-empty">{search.trim() || category ? "Aucune envie ne correspond à ta recherche ou aux filtres." : selectedList !== undefined ? "Aucune envie dans cette sélection pour le moment." : decided ? "Aucune envie décidée pour le moment." : "Ta wishlist est prête à accueillir ta première envie."}</p>}
       {formOpen && <Modal title={editing ? "Modifier mon envie" : "Ajouter une envie"} onClose={() => { setFormOpen(false); setEditing(null); }}><WishForm initial={editing ?? undefined} categories={data.categories} lists={lists} defaultListId={selectedList} today={today} onAddCategory={addCategory} onSubmit={saveWish} onCancel={() => { setFormOpen(false); setEditing(null); }} /></Modal>}
       {deleting && <Modal title="Supprimer cette envie ?" onClose={() => setDeleting(null)}><div className="wish-delete-confirm"><p>« {deleting.title} » sera retirée de ta wishlist et de ses indicateurs.</p><div><button type="button" className="wish-secondary" onClick={() => setDeleting(null)}>Annuler</button><button type="button" className="wish-primary" onClick={() => { setData((current) => ({ ...current, items: current.items.filter((item) => item.id !== deleting.id) })); setDeleting(null); setNotice("Envie supprimée."); }}>Supprimer</button></div></div></Modal>}
+      {abandoning && <Modal title="Abandonner cette envie ?" onClose={() => setAbandoning(null)}><div className="wish-delete-confirm"><p>« {abandoning.title} » sera abandonnée avant son délai de 30 jours. Son montant sera ajouté à ton budget économisé.</p><div><button type="button" className="wish-secondary" onClick={() => setAbandoning(null)}>Annuler</button><button type="button" className="wish-primary" onClick={() => { decide(abandoning, "abandoned"); setAbandoning(null); }}>Abandonner</button></div></div></Modal>}
     </section>
   );
 }

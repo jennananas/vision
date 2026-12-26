@@ -13,9 +13,10 @@ interface WishCardProps {
   onEdit: () => void;
   onDelete: () => void;
   onDecide: (status: WishStatus) => void;
+  onAbandon: () => void;
 }
 
-export function WishCard({ wish, today, colorIndex, listName, onEdit, onDelete, onDecide }: WishCardProps) {
+export function WishCard({ wish, today, colorIndex, listName, onEdit, onDelete, onDecide, onAbandon }: WishCardProps) {
   const [failedImage, setFailedImage] = useState("");
   const remaining = remainingDays(wish, today);
   const progress = Math.max(0, Math.min(100, (WAIT_DAYS - remaining) / WAIT_DAYS * 100));
@@ -42,6 +43,7 @@ export function WishCard({ wish, today, colorIndex, listName, onEdit, onDelete, 
                   <DropdownMenu.Content className="sidebar-context-menu" align="end">
                     <DropdownMenu.Item className="sidebar-context-item" onSelect={onEdit}><Pencil size={15} /> Modifier</DropdownMenu.Item>
                     {wish.status !== "pending" && <DropdownMenu.Item className="sidebar-context-item" onSelect={() => onDecide("pending")}><RotateCcw size={15} /> Remettre en attente</DropdownMenu.Item>}
+                    {wish.status === "pending" && <DropdownMenu.Item className="sidebar-context-item" onSelect={onAbandon}><LockKeyhole size={15} /> Abandonner maintenant</DropdownMenu.Item>}
                     <DropdownMenu.Item className="sidebar-context-item" onSelect={onDelete}><Trash2 size={15} /> Supprimer</DropdownMenu.Item>
                   </DropdownMenu.Content>
                 </DropdownMenu.Portal>
@@ -63,6 +65,9 @@ export function WishCard({ wish, today, colorIndex, listName, onEdit, onDelete, 
             ) : (
               <div className="wish-card-lock"><LockKeyhole size={14} /> Décision possible le {formatDate(decisionDate(wish))}</div>
             )}
+            {wish.status === "pending" && !ready && (
+              <button type="button" className="wish-text-button wish-abandon-button" onClick={onAbandon}>Abandonner cette envie</button>
+            )}
           </div>
         </article>
       </ContextMenu.Trigger>
@@ -70,6 +75,7 @@ export function WishCard({ wish, today, colorIndex, listName, onEdit, onDelete, 
         <ContextMenu.Content className="sidebar-context-menu">
           <ContextMenu.Item className="sidebar-context-item" onSelect={onEdit}><Pencil size={15} /> Modifier</ContextMenu.Item>
           {wish.status !== "pending" && <ContextMenu.Item className="sidebar-context-item" onSelect={() => onDecide("pending")}><RotateCcw size={15} /> Remettre en attente</ContextMenu.Item>}
+          {wish.status === "pending" && <ContextMenu.Item className="sidebar-context-item" onSelect={onAbandon}><LockKeyhole size={15} /> Abandonner maintenant</ContextMenu.Item>}
           <ContextMenu.Item className="sidebar-context-item" onSelect={onDelete}><Trash2 size={15} /> Supprimer</ContextMenu.Item>
         </ContextMenu.Content>
       </ContextMenu.Portal>

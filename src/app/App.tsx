@@ -45,6 +45,7 @@ import { useHiddenPages } from "../features/auth/hooks/useHiddenPages";
 import { SignInPage } from "../features/auth/components/SignInPage";
 import { ProfileSettings } from "../features/auth/components/ProfileSettings";
 import { isSupabaseConfigured } from "../lib/supabase";
+import { useNavigationOrder } from "../hooks/useNavigationOrder";
 import {
   goalCategories,
   BOARD_YEAR,
@@ -173,6 +174,12 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
     setPageHidden,
   } = useHiddenPages(userId);
   const {
+    navigationOrder,
+    error: navigationOrderError,
+    isSaving: isNavigationOrderSaving,
+    saveNavigationOrder,
+  } = useNavigationOrder(userId);
+  const {
     goals,
     stats,
     storageError,
@@ -224,7 +231,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
   const [wallQuoteDraft, setWallQuoteDraft] = useState("");
   const [isEditingWallQuote, setIsEditingWallQuote] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const persistenceError = hiddenPagesSaveError ?? storageError ?? victoriesError ?? wallQuoteError ?? arcsError ?? routinesError ?? dashboardError;
+  const persistenceError = hiddenPagesSaveError ?? navigationOrderError ?? storageError ?? victoriesError ?? wallQuoteError ?? arcsError ?? routinesError ?? dashboardError;
 
   async function changePageVisibility(target: Page, hidden: boolean) {
     const saved = await setPageHidden(target, hidden);
@@ -463,7 +470,9 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
         <Sidebar
           active={page}
           hiddenPages={hiddenPages}
-          isSaving={areHiddenPagesSaving}
+          isSaving={areHiddenPagesSaving || isNavigationOrderSaving}
+          navigationOrder={navigationOrder}
+          onReorder={(next) => void saveNavigationOrder(next)}
           onHide={(target) => void changePageVisibility(target, true)}
           onOpenProfile={() => setIsProfileOpen(true)}
           onNavigate={(nextPage) => {
@@ -508,7 +517,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
         ) : page === "victories" ? (
           <VictoriesPage victories={victories} addVictory={addVictory} />
         ) : (
-          <>
+          <div className="goals-page-layout">
             <GoalsPageHeader title={page === "archive" ? "Mes archives" : "Mes goals"} goals={goals} stats={stats} deadline={upcomingDeadline} />
 
             <section className="goals-section">
@@ -832,7 +841,7 @@ function AuthenticatedApp({ userId, onSignOut }: AuthenticatedAppProps) {
              
             </footer>
             
-          </>
+          </div>
         )}
         </SidebarInset>
 

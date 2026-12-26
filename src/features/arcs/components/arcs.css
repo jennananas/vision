@@ -1,6 +1,6 @@
 .arc-page { max-width: 1050px; margin: 12px auto 50px; color: #2d3a47; container-type: inline-size; }
 .arc-page h1, .arc-page h2, .arc-page h3, .arc-page p { margin: 0; }
-.arc-page h1, .arc-page h2, .arc-page h3 { color: #2d3a47; font-family: 'DM Sans', sans-serif; font-weight: 700; }
+.arc-page h1, .arc-page h2, .arc-page h3 { color: #2d3a47; font-family: var(--title-font); font-weight: 700; }
 .arc-page h1 { font-size: clamp(30px, 3vw, 40px); letter-spacing: -1.3px; }
 .arc-page h2 { font-size: 17px; }
 .arc-page h3 { font-size: 14px; }

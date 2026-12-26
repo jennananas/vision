@@ -206,6 +206,21 @@
 :root[data-palette]:not([data-palette="default"]) .goal-image-placeholder { background: var(--theme-blush); }
 :root[data-palette]:not([data-palette="default"]) .motivation-banner { color: var(--theme-primary); background: var(--theme-soft); }
 
+:root[data-palette]:not([data-palette="default"]) .overview-timeline-tooltip {
+  color: var(--theme-ink);
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-line);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+}
+
+:root[data-palette]:not([data-palette="default"]) .overview-timeline-tooltip-title {
+  color: var(--theme-primary);
+}
+
+:root[data-palette="night"]:not([data-palette="default"]) .overview-timeline-tooltip-title {
+  color: #f3eaf5;
+}
+
 :root:is([data-palette="blue"], [data-palette="dreamland"]) :is(
   .date-label, .eyebrow, .section-kicker, .goal-count,
   .filter-tab:not(.is-selected), .goal-view-tab:not(.is-selected),

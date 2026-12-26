@@ -14,6 +14,8 @@ export interface DietGoal {
   workouts: number;
   context: string;
   eligible: boolean;
+  customCalories?: number | null;
+  customProtein?: number | null;
 }
 
 export interface DietEntry {
@@ -37,8 +39,15 @@ export const EMPTY_DIET: DietData = { goal: null, startingWeight: null, entries:
 
 function metabolism(goal: DietGoal) {
   const basal = 10 * goal.weight + 6.25 * goal.height - 5 * goal.age + (goal.sex === "male" ? 5 : -161);
-  const factor = { sedentary: 1.2, active: 1.4, "very-active": 1.6 }[goal.activity] + goal.workouts * 0.025;
-  return { basal, expenditure: basal * factor };
+  const activityFactor = { sedentary: 1.2, active: 1.4, "very-active": 1.6 }[goal.activity] + goal.workouts * 0.025;
+  return { basal, activityFactor, expenditure: basal * activityFactor };
+}
+
+export function planCalculation(goal: DietGoal) {
+  const { basal, activityFactor, expenditure } = metabolism(goal);
+  const adjustment = goal.kind === "maintain" ? 0 : (goal.kind === "lose" ? -1 : 1) * goal.pace * 7700 / 7;
+  const proteinFactor = goal.workouts >= 3 ? 1.4 : goal.workouts > 0 || goal.activity !== "sedentary" ? 1.2 : 0.8;
+  return { basal, activityFactor, expenditure, adjustment, proteinFactor };
 }
 
 export function estimatePlan(goal: DietGoal): { basal: number; expenditure: number; calories: number; protein: number; adjustment: number } | null {
@@ -49,12 +58,21 @@ export function estimatePlan(goal: DietGoal): { basal: number; expenditure: numb
   const bmi = weight / ((height / 100) ** 2);
   const targetBmi = targetWeight / ((height / 100) ** 2);
   if (bmi < 18.5 || (kind === "lose" && (targetBmi < 18.5 || targetWeight >= weight)) || (kind === "gain" && targetWeight <= weight)) return null;
-  const { basal, expenditure } = metabolism(goal);
-  const adjustment = kind === "maintain" ? 0 : (kind === "lose" ? -1 : 1) * pace * 7700 / 7;
+  const { basal, expenditure, adjustment, proteinFactor } = planCalculation(goal);
   const calories = expenditure + adjustment;
   if (calories < (sex === "male" ? 1500 : 1200)) return null;
-  const proteinFactor = workouts >= 3 ? 1.4 : workouts > 0 || activity !== "sedentary" ? 1.2 : 0.8;
   return { basal: Math.round(basal), expenditure: Math.round(expenditure), calories: Math.round(calories), protein: Math.round(weight * proteinFactor), adjustment: Math.round(adjustment) };
+}
+
+export function effectiveNutritionTargets(goal: DietGoal): { calories: number | null; protein: number | null } {
+  const plan = estimatePlan(goal);
+  const calories = Number.isFinite(goal.customCalories) && Number(goal.customCalories) > 0
+    ? Number(goal.customCalories)
+    : plan?.calories ?? null;
+  const protein = Number.isFinite(goal.customProtein) && Number(goal.customProtein) > 0
+    ? Number(goal.customProtein)
+    : plan?.protein ?? null;
+  return { calories, protein };
 }
 
 export function planWarning(goal: DietGoal, plan: ReturnType<typeof estimatePlan>): string | null {

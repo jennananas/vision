@@ -6,7 +6,7 @@ import { createServer } from "vite";
 
 const server = await createServer({ optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true }, appType: "custom" });
 after(() => server.close());
-const { isRoutineActive } = await server.ssrLoadModule("/src/features/dashboard/types.ts");
+const { isRoutineActive, isFrequencyTaskDue, routineTimeblocksOverlap, setRoutineTaskChecked } = await server.ssrLoadModule("/src/features/dashboard/types.ts");
 const { fetchEvents } = await server.ssrLoadModule("/src/features/dashboard/useGoogleCalendar.ts");
 const { TooltipProvider } = await server.ssrLoadModule("/src/components/ui/tooltip.tsx");
 const { DashboardPage } = await server.ssrLoadModule("/src/features/dashboard/DashboardPage.tsx");
@@ -32,8 +32,8 @@ test("le Dashboard affiche les indicateurs du board et une note sans bouton de s
 });
 
 test("l’accueil affiche une initiale en l’absence de photo", () => {
-  const html = renderToStaticMarkup(createElement(DashboardWelcome, { username: "Jen", avatar: null, date: "jeudi 24 décembre" }));
-  assert.match(html, /JEUDI 24 DÉCEMBRE/);
+  const html = renderToStaticMarkup(createElement(DashboardWelcome, { username: "Jen", avatar: null }));
+  assert.doesNotMatch(html, /JEUDI 24 DÉCEMBRE/);
   assert.match(html, /aria-hidden="true">J<\/span>/);
   assert.doesNotMatch(html, /<img/);
 });
@@ -61,6 +61,34 @@ test("les horaires de routine incluent le début, excluent la fin et acceptent m
   assert.equal(isRoutineActive({ start: "22:00", end: "02:00" }, "23:00"), true);
   assert.equal(isRoutineActive({ start: "22:00", end: "02:00" }, "01:00"), true);
   assert.equal(isRoutineActive({ start: "22:00", end: "02:00" }, "02:00"), false);
+});
+
+test("les fréquences sont propres à chaque tâche et les intervalles suivent la dernière réalisation", () => {
+  const daily = { id: "d", title: "Vaisselle", frequency: { kind: "daily" } };
+  const weekly = { id: "w", title: "Draps", frequency: { kind: "weekly", weekday: 0 } };
+  const interval = { id: "i", title: "Aspirateur", frequency: { kind: "interval", days: 2 } };
+  const checks = { "2026-12-30": ["i"] };
+  assert.equal(isFrequencyTaskDue(daily, "2026-12-31", checks), true);
+  assert.equal(isFrequencyTaskDue(weekly, "2027-01-03", checks), true);
+  assert.equal(isFrequencyTaskDue(weekly, "2027-01-04", checks), false);
+  assert.equal(isFrequencyTaskDue(interval, "2026-12-31", checks), false);
+  assert.equal(isFrequencyTaskDue(interval, "2027-01-01", checks), true);
+  assert.equal(isFrequencyTaskDue(interval, "2026-12-29", checks), true);
+  const completed = setRoutineTaskChecked(checks, "2027-01-01", "i", true);
+  assert.deepEqual(completed["2026-12-30"], ["i"]);
+  assert.equal(isFrequencyTaskDue(interval, "2027-01-01", completed), true);
+  assert.equal(isFrequencyTaskDue(interval, "2027-01-02", completed), false);
+  assert.equal(isFrequencyTaskDue(interval, "2027-01-03", completed), true);
+  const unchecked = setRoutineTaskChecked(completed, "2027-01-01", "i", false);
+  assert.equal(isFrequencyTaskDue(interval, "2027-01-02", unchecked), true);
+});
+
+test("les chevauchements de timeblocks comprennent minuit mais excluent les plages adjacentes", () => {
+  const night = { start: "22:00", end: "02:00" };
+  assert.equal(routineTimeblocksOverlap(night, { start: "01:00", end: "03:00" }), true);
+  assert.equal(routineTimeblocksOverlap(night, { start: "21:00", end: "22:00" }), false);
+  assert.equal(routineTimeblocksOverlap(night, { start: "02:00", end: "03:00" }), false);
+  assert.equal(routineTimeblocksOverlap(night, { start: "22:00", end: "02:00" }), true);
 });
 
 test("l’agenda récupère les pages et ignore les événements annulés", async () => {

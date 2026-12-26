@@ -10,7 +10,7 @@ import { weekKey } from "../arcs/services/arcDates";
 import { getArcStats, getWeeklyCount, setDashboardWeeklyRule } from "../arcs/services/arcUtils";
 import { useToday } from "../../hooks/useToday";
 import { supabase } from "../../lib/supabase";
-import { isRoutineActive, newId, type DashboardData, type Routine } from "./types";
+import { isFrequencyTaskDue, isRoutineActive, newId, setRoutineTaskChecked, type DashboardData, type Routine, type RoutineTask } from "./types";
 import type { useGoogleCalendar } from "./useGoogleCalendar";
 import "./dashboard.css";
 
@@ -57,7 +57,11 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
     return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
   }, []);
 
-  const activeRoutines = routines.filter((routine) => isRoutineActive(routine, time));
+  const activeRoutines = routines.flatMap<{ routine: Routine; tasks: RoutineTask[] }>((routine) => {
+    if (routine.type !== "frequency") return isRoutineActive(routine, time) ? [{ routine, tasks: routine.tasks }] : [];
+    const tasks = routine.tasks.filter((task) => isFrequencyTaskDue(task, today, data.routineChecks));
+    return tasks.length ? [{ routine, tasks }] : [];
+  });
   const checkedRoutines = data.routineChecks[today] ?? [];
   const arc = arcs.find((item) => item.status === "active" && item.startDate <= today && item.endDate >= today);
   const week = weekKey(today);
@@ -67,7 +71,6 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
   const doneTasks = data.tasks.filter((task) => task.completed).length;
   const streak = arc ? getArcStats(arc, today).streak : 0;
   const nextEvent = calendar.events.find((event) => !event.allDay && new Date(event.end).getTime() > Date.now());
-  const dateLabel = new Date(`${today}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -102,22 +105,21 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
 
   return <main className="dashboard-page">
     <header className="dashboard-top">
-      <DashboardWelcome username={username} avatar={avatar} date={dateLabel} />
+      <DashboardWelcome username={username} avatar={avatar} />
       <OverviewPanel className="dashboard-progress" goals={goals} stats={stats} deadline={deadline} />
     </header>
     <div className="dashboard-kpis"><span>🌸 <strong>{streak} j</strong> série en cours</span><span>✦ <strong>{stats.percentage} %</strong> année</span><span>✓ <strong>{doneTasks}</strong> tâches faites</span><span>★ <strong>{victoriesCount}</strong> victoires</span></div>
-    <div className="dashboard-now"><span><small>MAINTENANT</small><strong>{activeRoutines.length ? activeRoutines.map((routine) => routine.name).join(" · ") : "Rien à faire pour le moment"}</strong></span><span><small>ENSUITE</small><strong>{nextEvent ? `${new Date(nextEvent.start).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${nextEvent.title}` : calendar.connected ? "Pas d’autre événement aujourd’hui" : "Connecte ton agenda"}</strong></span></div>
+    <div className="dashboard-now"><span><small>MAINTENANT</small><strong>{activeRoutines.length ? activeRoutines.map(({ routine }) => routine.name).join(" · ") : "Rien à faire pour le moment"}</strong></span><span><small>ENSUITE</small><strong>{nextEvent ? `${new Date(nextEvent.start).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${nextEvent.title}` : calendar.connected ? "Pas d’autre événement aujourd’hui" : "Connecte ton agenda"}</strong></span></div>
     <div className="dashboard-columns">
       <div className="dashboard-column">
         <Panel title="Mes routines" meta={`${activeRoutines.length} en cours`}>
-          {activeRoutines.length ? activeRoutines.map((routine) => {
-            const completed = routine.tasks.filter((task) => checkedRoutines.includes(task.id)).length;
-            return <div className="dashboard-routine" key={routine.id}><div className="dashboard-card-heading"><div><p className="dashboard-eyebrow">{routine.start} – {routine.end}</p><h3>{routine.name}</h3></div><strong>{completed}/{routine.tasks.length}</strong></div><div className="dashboard-bar"><span style={{ width: `${routine.tasks.length ? completed / routine.tasks.length * 100 : 0}%` }} /></div>
-              {routine.tasks.map((task) => <label className="dashboard-check" key={task.id}><input type="checkbox" checked={checkedRoutines.includes(task.id)} onChange={(event) => {
+          {activeRoutines.length ? activeRoutines.map(({ routine, tasks }) => {
+            const completed = tasks.filter((task) => checkedRoutines.includes(task.id)).length;
+            return <div className="dashboard-routine" key={routine.id}><div className="dashboard-card-heading"><div><p className="dashboard-eyebrow">{routine.type === "frequency" ? "À faire aujourd’hui" : `${routine.start} – ${routine.end}`}</p><h3>{routine.name}</h3></div><strong>{completed}/{tasks.length}</strong></div><div className="dashboard-bar"><span style={{ width: `${tasks.length ? completed / tasks.length * 100 : 0}%` }} /></div>
+              {tasks.map((task) => <label className="dashboard-check" key={task.id}><input type="checkbox" checked={checkedRoutines.includes(task.id)} onChange={(event) => {
                 const checked = event.currentTarget.checked;
                 setData((current) => {
-                  const existing = current.routineChecks[today] ?? [];
-                  return { ...current, routineChecks: { [today]: checked ? [...new Set([...existing, task.id])] : existing.filter((id) => id !== task.id) } };
+                  return { ...current, routineChecks: setRoutineTaskChecked(current.routineChecks, today, task.id, checked) };
                 });
               }} /><span>{task.title}</span></label>)}
             </div>;

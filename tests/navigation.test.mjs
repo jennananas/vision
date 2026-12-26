@@ -11,7 +11,7 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { availablePage, DEFAULT_PAGE, navigationItems, normalizeHiddenPages } = await server.ssrLoadModule(
+const { availablePage, DEFAULT_PAGE, navigationItems, normalizeHiddenPages, normalizeNavigationOrder } = await server.ssrLoadModule(
   "/src/components/layout/navigation.ts",
 );
 const { ProfileSettings } = await server.ssrLoadModule(
@@ -33,6 +33,15 @@ test("les anciennes préférences masquant le board restent compatibles avec Goa
   assert.deepEqual(normalizeHiddenPages([]), []);
   assert.equal(normalizeHiddenPages(["home", "inconnu"]), null);
   assert.equal(normalizeHiddenPages(null), null);
+});
+
+test("l’ordre de navigation reste complet et conserve les nouveaux modules absents des anciennes préférences", () => {
+  assert.deepEqual(normalizeNavigationOrder(["wishlist", "goal"]), [
+    "wishlist", "goal", "dashboard", "routines", "pixels", "arcs", "victories", "archive", "diet", "bilan",
+  ]);
+  assert.deepEqual(normalizeNavigationOrder(["inconnu", "goal", "goal"]), [
+    "goal", "dashboard", "routines", "pixels", "arcs", "wishlist", "victories", "archive", "diet", "bilan",
+  ]);
 });
 
 test("les paramètres affichent seulement les modules masqués à réactiver", () => {

@@ -1,6 +1,7 @@
 import { EyeOff, Flower2, Settings } from "lucide-react";
 import { ContextMenu } from "radix-ui";
 import { availablePage, DEFAULT_PAGE, navigationItems, type Page } from "./navigation";
+import { useState } from "react";
 import {
   Sidebar as ShadcnSidebar,
   SidebarContent,
@@ -23,10 +24,17 @@ interface SidebarProps {
   onNavigate: (page: Page) => void;
   onHide: (page: Page) => void;
   onOpenProfile: () => void;
+  navigationOrder: Page[];
+  onReorder: (next: Page[]) => void;
 }
 
-export function Sidebar({ active, hiddenPages, isSaving, onNavigate, onHide, onOpenProfile }: SidebarProps) {
+export function Sidebar({ active, hiddenPages, isSaving, onNavigate, onHide, onOpenProfile, navigationOrder, onReorder }: SidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar();
+  const [draggedPage, setDraggedPage] = useState<Page | null>(null);
+  const orderedItems = navigationOrder
+    .map((page) => navigationItems.find((item) => item.page === page))
+    .filter((item): item is (typeof navigationItems)[number] => Boolean(item))
+    .filter(({ page }) => !hiddenPages.includes(page));
 
   function navigate(page: Page) {
     onNavigate(page);
@@ -63,8 +71,27 @@ export function Sidebar({ active, hiddenPages, isSaving, onNavigate, onHide, onO
         <SidebarGroup className="app-sidebar-group">
           <SidebarGroupContent>
             <SidebarMenu>
-              {navigationItems.filter(({ page }) => !hiddenPages.includes(page)).map(({ page, label, icon: Icon }) => (
-                <SidebarMenuItem key={page}>
+              {orderedItems.map(({ page, label, icon: Icon }) => (
+                <SidebarMenuItem
+                  key={page}
+                  draggable
+                  onDragStart={() => setDraggedPage(page)}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (!draggedPage || draggedPage === page) return;
+                    const next = [...navigationOrder];
+                    const from = next.indexOf(draggedPage);
+                    const to = next.indexOf(page);
+                    if (from < 0 || to < 0) return;
+                    next.splice(from, 1);
+                    next.splice(to, 0, draggedPage);
+                    onReorder(next);
+                    setDraggedPage(null);
+                  }}
+                  onDragEnd={() => setDraggedPage(null)}
+                  className="app-sidebar-menu-item"
+                >
                   <ContextMenu.Root>
                     <ContextMenu.Trigger asChild>
                       <div>

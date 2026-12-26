@@ -87,7 +87,6 @@ export function BilanPage({ goals, victories }: BilanPageProps) {
   return (
     <section className="bilan-page" aria-labelledby="bilan-title">
       <header className="bilan-heading">
-        <p className="section-kicker">SE SOUVENIR · CÉLÉBRER · GRANDIR</p>
         <h1 id="bilan-title">Bilan de ton année 2027</h1>
         <p>Une année de rêves, de petits pas et de belles victoires.</p>
       </header>

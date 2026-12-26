@@ -10,7 +10,7 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { decisionDate, remainingDays, wishlistStats, parsePrice, selectWishes, filterWishesByList, deleteWishList } =
+const { decisionDate, remainingDays, wishlistStats, parsePrice, selectWishes, filterWishesByList, deleteWishList, canAbandonWish } =
   await server.ssrLoadModule("/src/features/wishlist/services/wishlist.ts");
 
 const wish = (overrides = {}) => ({
@@ -27,6 +27,12 @@ test("la décision est accessible après 30 jours calendaires, même au changeme
   assert.equal(remainingDays(item, "2027-03-31"), 0);
   assert.equal(remainingDays(item, "2027-04-04"), 0);
   assert.equal(decisionDate(wish({ addedOn: "2026-12-20" })), "2027-01-19");
+});
+
+test("une envie en attente peut être abandonnée avant échéance", () => {
+  assert.equal(canAbandonWish(wish({ status: "pending" })), true);
+  assert.equal(canAbandonWish(wish({ status: "purchased" })), false);
+  assert.equal(canAbandonWish(wish({ status: "abandoned" })), false);
 });
 
 test("les indicateurs distinguent les envies en attente des achats et des renoncements", () => {
