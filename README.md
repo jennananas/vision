@@ -156,7 +156,11 @@ son application, réessaie le déplacement pour enregistrer l’ordre.
 6. Renseigner l’identifiant public dans `VITE_GOOGLE_CLIENT_ID` dans `.env.dev`
    et/ou `.env.prod`, puis redémarrer ou reconstruire l’application. Ne jamais
    placer les secrets serveur ni la clé de chiffrement dans un fichier Vite,
-   dans Git ou dans le navigateur.
+   dans Git ou dans le navigateur. Les fichiers `.env.*` sont ignorés par Git :
+   si l’hébergeur construit l’application depuis le dépôt, configurer aussi
+   `VITE_GOOGLE_CLIENT_ID` dans ses variables d’environnement de build, puis
+   lancer un nouveau déploiement. Le secret Supabase `GOOGLE_CLIENT_ID` ne
+   configure pas le build du navigateur.
 7. Dans Profil et paramètres, reconnecter Google Calendar et choisir les
    agendas. Tous sont sélectionnés par défaut ; après modification, seuls les
    choix explicites restent sélectionnés, y compris si un nouvel agenda apparaît.
