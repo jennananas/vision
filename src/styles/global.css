@@ -1015,3 +1015,11 @@ h1 { margin: 0; color: var(--rosewood); font-family: 'Space Grotesk', serif; fon
   font-weight: 600;
   line-height: 1.5;
 }
+
+.main-content .goal-card h3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.5em;
+}
