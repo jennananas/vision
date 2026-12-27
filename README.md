@@ -183,22 +183,57 @@ secrets Supabase est identique à `VITE_GOOGLE_CLIENT_ID`, et que
 Application Web. Après une modification de variable `VITE_`, redémarrer
 Vite ou reconstruire l’application. Ne pas partager le secret.
 
-### Organisation IA (Cloudflare Workers + Groq)
+### IA : Brain dump et débrief (Cloudflare Workers + Groq)
 
-Le texte du brain dump est envoyé à Groq uniquement après un clic sur
-« Organiser en to-do ». Ne pas y inclure de données sensibles.
+Les deux fonctions utilisent le même Worker et la même clé Groq, mais des
+instructions distinctes. Le texte du brain dump n’est envoyé qu’après un clic
+sur « Organiser en to-do ». Ne pas y inclure de données sensibles.
 
-1. Modifier les valeurs publiques de `workers/brain-dump/wrangler.toml` :
-   origine exacte de l’application, URL et clé publique Supabase, modèle Groq
-   compatible JSON. Le seuil configuré est de 10 demandes par minute et par
-   utilisateur ; cette limite Cloudflare est approximative et propre à chaque
-   localisation, elle ne garantit pas un plafond global strict.
-2. Depuis `workers/brain-dump`, configurer le secret `GROQ_API_KEY` avec
-   `wrangler secret put GROQ_API_KEY`, puis déployer le Worker avec Wrangler.
-   Ne jamais placer la clé Groq ou la clé Supabase service-role dans le client.
-3. Renseigner l’URL HTTPS du Worker dans `VITE_AI_WORKER_URL` dans `.env.dev`
-   et/ou `.env.prod`, puis redémarrer ou reconstruire l’application. Le Worker
-   vérifie la session Supabase et l’accès au profil avant d’appeler Groq.
+Dans le Diet Journal, le bouton « Générer le débrief » envoie à Cloudflare et
+Groq les repas, calories et protéines de la journée sélectionnée, les objectifs
+nutritionnels actuels, le contexte libre et les pesées et activités des sept
+jours se terminant à la date sélectionnée, même si le poids est masqué. Les
+objectifs actuels peuvent différer de ceux d’une journée passée. Le contexte et
+les textes libres peuvent contenir des données de santé sensibles. Le résultat
+est enregistré dans le document Supabase du journal ; modifier les données
+envoyées invalide les débriefs concernés.
+Le débrief est un résumé généré, pas un avis médical. Il est masqué lorsque le
+poids l’est, car il pourrait le mentionner.
+
+1. Créer un compte Cloudflare Workers et une clé API dans la
+   [console Groq](https://console.groq.com/keys). Vérifier les conditions de
+   traitement des données et les tarifs et quotas de ces services avant usage.
+2. Dans `workers/brain-dump/wrangler.toml`, remplacer les valeurs publiques :
+   - `APP_ORIGIN` : origines exactes autorisées, séparées par une virgule
+     (par exemple `http://localhost:5173,https://mon-site.netlify.app`) ;
+   - `SUPABASE_URL` et `SUPABASE_ANON_KEY` : URL et clé publique du projet ;
+   - `GROQ_MODEL` : identifiant d’un modèle Groq compatible avec le mode JSON,
+     à choisir dans la [documentation Groq](https://console.groq.com/docs/models).
+3. Depuis la racine du projet, se connecter à Cloudflare et déployer :
+   ```powershell
+   Set-Location workers\brain-dump
+   npx wrangler login
+   npx wrangler secret put GROQ_API_KEY
+   npx wrangler deploy
+   ```
+   Saisir la clé Groq uniquement à l’invite. Ne pas placer la clé Groq ou la
+   clé Supabase service-role dans le navigateur, les variables `VITE_` ou Git.
+   Le seuil est de 10 demandes par minute et par utilisateur, partagé entre les
+   deux fonctions ; cette limite Cloudflare est approximative et par localisation.
+4. Renseigner l’URL HTTPS affichée au déploiement dans `VITE_AI_WORKER_URL`
+   dans `.env.dev` et/ou les variables de build Netlify, puis redémarrer Vite ou
+   reconstruire et redéployer le site. Le Worker vérifie la session Supabase et
+   l’accès au profil avant d’appeler Groq. Ne tester qu’avec des données fictives.
+
+Pour tester le Worker localement avec l’environnement Wrangler `dev`, créer
+`workers/brain-dump/.dev.vars.dev` contenant `GROQ_API_KEY=<clé Groq>`.
+Ce fichier est ignoré par Git ; ne jamais le partager. Depuis
+`workers/brain-dump`, lancer `npx wrangler dev --env dev`, puis renseigner l’URL
+locale affichée par Wrangler (généralement `http://localhost:8787`) dans
+`VITE_AI_WORKER_URL` de `.env.dev`. Redémarrer Vite après modification.
+Le Worker local contacte toujours le projet Supabase configuré pour `dev` et
+Groq : les appels Groq peuvent être facturés. Utiliser uniquement des données
+fictives pour les essais.
 La mascotte évolue selon les cases cochées sur le total prévu pour l’arc
 (règles quotidiennes et fréquences hebdomadaires), avec cinq étapes. Modifier
 les dates ou les règles peut donc changer son étape.

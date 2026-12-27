@@ -53,8 +53,9 @@
 .diet-metric.pink { background: var(--theme-blush, #f9aac8); } .diet-metric.blue { background: var(--theme-misty, #a4cdf8); } .diet-metric.lilac { background: var(--theme-soft, #f4ebf7); } .diet-metric.yellow { background: var(--theme-accent, #fff0d4); } .diet-metric.green { background: var(--theme-sage, #bee5cb); }
 .diet-review-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 22px; align-items: stretch; }
 .diet-entry { display: grid; gap: 14px; margin-top: 16px; }
+.diet-entry-fields { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 0; border: 0; }
 .diet-entry .diet-fields, .diet-entry .diet-label { margin-top: 0; }
-.diet-entry > input { margin-top: 0 !important; }
+.diet-entry-fields > input { margin-top: 0 !important; }
 .diet-entry .diet-choices { margin-top: 8px; }
 .diet-placeholder { display: grid; place-items: center; min-height: 180px; padding: 20px; color: var(--theme-muted, #877591); font-size: 13px; line-height: 1.5; text-align: center; }
 .diet-rings { display: flex; flex-wrap: wrap; align-items: center; gap: 20px; margin: 24px 0; }
@@ -67,6 +68,7 @@
 .diet-ring-targets { display: grid; gap: 5px; font-size: 12px; }
 .diet-debrief-note { padding: 20px; border-radius: 20px; background: var(--theme-surface, #fff); font-size: 13px; line-height: 1.5; }
 .diet-debrief-note .diet-eyebrow { margin-bottom: 8px; }
+.diet-debrief-button { margin-top: 14px; }
 .diet-chart-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 22px; }
 .diet-chart svg { display: block; width: 100%; height: 190px; margin-top: 20px; }
 .diet-chart-labels { display: flex; justify-content: space-between; color: var(--theme-muted, #877591); font-size: 10px; }

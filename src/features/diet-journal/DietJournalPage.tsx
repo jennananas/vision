@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "../../components/ui/tooltip";
 import { useUserDocument } from "../../hooks/useUserDocument";
 import { useToday } from "../../hooks/useToday";
-import { dateOffset, effectiveNutritionTargets, emptyEntry, EMPTY_DIET, estimatePlan, estimatePlanPreview, planCalculation, planWarning, weightAverage, type Activity, type DietData, type DietEntry, type DietGoal, type GoalKind, type Sex } from "./diet";
+import { requestAiWorker } from "../../lib/aiWorker";
+import { dateOffset, debriefInput, effectiveNutritionTargets, emptyEntry, EMPTY_DIET, estimatePlan, estimatePlanPreview, invalidateChangedDebriefs, planCalculation, planWarning, sameDebriefInput, weightAverage, type Activity, type DietData, type DietEntry, type DietGoal, type GoalKind, type Sex } from "./diet";
 import "./diet-journal.css";
 
 const initialGoal: DietGoal = { kind: "lose", weight: 0, targetWeight: 0, pace: 0.25, age: 0, height: 0, sex: "unspecified", activity: "sedentary", workouts: 0, context: "", eligible: false, customCalories: null, customProtein: null };
@@ -169,11 +170,15 @@ function WeightChart({ entries, today, hidden }: { entries: DietEntry[]; today: 
   </Card>;
 }
 
-export function Journal({ data, setData, onEdit, hideWeight, setHideWeight }: { data: DietData; setData: React.Dispatch<React.SetStateAction<DietData>>; onEdit: () => void; hideWeight: boolean; setHideWeight: React.Dispatch<React.SetStateAction<boolean>> }) {
+export function Journal({ data, setData, saveNow, onEdit, hideWeight, setHideWeight }: { data: DietData; setData: React.Dispatch<React.SetStateAction<DietData>>; saveNow: (value: DietData) => Promise<boolean>; onEdit: () => void; hideWeight: boolean; setHideWeight: React.Dispatch<React.SetStateAction<boolean>> }) {
   const today = useToday();
   const [date, setDate] = useState(today);
   const [draft, setDraft] = useState<DietEntry>(() => data.entries[today] ?? emptyEntry(today));
   const [entryError, setEntryError] = useState("");
+  const [debriefError, setDebriefError] = useState("");
+  const [generatingDebrief, setGeneratingDebrief] = useState(false);
+  const debriefRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => { debriefRequest.current?.abort(); }, []);
   const entries = Object.values(data.entries).sort((a, b) => b.date.localeCompare(a.date));
   const goal = data.goal!;
   const plan = estimatePlan(goal);
@@ -186,7 +191,9 @@ export function Journal({ data, setData, onEdit, hideWeight, setHideWeight }: { 
   const withCalories = entries.filter((entry) => entry.calories !== null);
   const inTarget = plan && withCalories.length ? Math.round(withCalories.filter(inRange).length / withCalories.length * 100) : null;
   const set = <K extends keyof DietEntry>(key: K, value: DietEntry[K]) => setDraft((current) => ({ ...current, [key]: value }));
-  function changeDate(next: string) { if (!next) return; setDate(next); setDraft(data.entries[next] ?? emptyEntry(next)); setEntryError(""); }
+  const savedEntry = data.entries[date];
+  const hasUnsavedDebriefInput = !savedEntry || !sameDebriefInput(savedEntry, draft);
+  function changeDate(next: string) { if (!next || generatingDebrief) return; setDate(next); setDraft(data.entries[next] ?? emptyEntry(next)); setEntryError(""); setDebriefError(""); }
   function save(event: FormEvent) {
     event.preventDefault();
     if (!draft.meals.trim() && draft.calories === null && draft.protein === null && draft.weight === null && !draft.sport && !draft.sportDetails.trim()) {
@@ -194,7 +201,31 @@ export function Journal({ data, setData, onEdit, hideWeight, setHideWeight }: { 
       return;
     }
     setEntryError("");
-    setData((current) => ({ ...current, entries: { ...current.entries, [date]: { ...draft, date } } }));
+    setData((current) => {
+      const previous = current.entries[date];
+      const debrief = previous && sameDebriefInput(previous, draft) ? previous.debrief : undefined;
+      return invalidateChangedDebriefs(current, { ...current, entries: { ...current.entries, [date]: { ...draft, date, debrief } } });
+    });
+  }
+  async function generateDebrief() {
+    if (!savedEntry || hasUnsavedDebriefInput || generatingDebrief) return;
+    const controller = new AbortController();
+    debriefRequest.current = controller;
+    setGeneratingDebrief(true);
+    setDebriefError("");
+    try {
+      const result = await requestAiWorker({ action: "diet_debrief", entry: debriefInput(savedEntry, data) }, controller.signal);
+      if (!result || typeof result !== "object" || !("debrief" in result) || typeof result.debrief !== "string" || !result.debrief.trim() || result.debrief.length > 1600) {
+        throw new Error("La réponse du service IA est invalide.");
+      }
+      if (controller.signal.aborted) return;
+      const saved = await saveNow({ ...data, entries: { ...data.entries, [date]: { ...savedEntry, debrief: result.debrief.trim() } } });
+      if (!saved && !controller.signal.aborted) setDebriefError("Impossible d’enregistrer le débrief. Réessaie.");
+    } catch (error: unknown) {
+      if (!controller.signal.aborted) setDebriefError(error instanceof Error ? error.message : "Impossible de générer le débrief.");
+    } finally {
+      if (!controller.signal.aborted) { debriefRequest.current = null; setGeneratingDebrief(false); }
+    }
   }
   const days = Array.from({ length: 14 }, (_, index) => dateOffset(today, index - 13));
   const year = Number(today.slice(0, 4));
@@ -203,11 +234,11 @@ export function Journal({ data, setData, onEdit, hideWeight, setHideWeight }: { 
   const startWeight = data.startingWeight ?? goal.weight;
   const progress = latestWeight !== null && goal.targetWeight !== startWeight ? Math.max(0, Math.min(100, (latestWeight - startWeight) / (goal.targetWeight - startWeight) * 100)) : 0;
   return <main className="diet-page">
-    <header className="diet-header"><div><h1>Diet journal</h1><p>Raconte ta journée, sans pression : ce qui compte, c’est la tendance.</p></div><div className="diet-actions"><button type="button" className="diet-secondary" onClick={() => setHideWeight(!hideWeight)}>{hideWeight ? "Afficher le poids" : "Masquer le poids"}</button><button type="button" className="diet-primary" onClick={onEdit}>Mon objectif</button></div></header>
+    <header className="diet-header"><div><h1>Diet journal</h1><p>Raconte ta journée, sans pression : ce qui compte, c’est la tendance.</p></div><div className="diet-actions"><button type="button" className="diet-secondary" onClick={() => setHideWeight(!hideWeight)}>{hideWeight ? "Afficher le poids" : "Masquer le poids"}</button><button type="button" className="diet-primary" disabled={generatingDebrief} onClick={onEdit}>Mon objectif</button></div></header>
     <div className="diet-metrics"><Metric title="Poids du jour" value={!hideWeight && todayEntry?.weight != null ? `${formatNumber(todayEntry.weight, 1)} kg` : "—"} detail="pesée du jour" color="pink" /><Metric title="Moyenne 7 jours" value={!hideWeight && average !== null ? `${formatNumber(average, 1)} kg` : "—"} detail="pesées disponibles" color="blue" /><Metric title="Depuis le début" value={!hideWeight && latestWeight !== null && data.startingWeight !== null ? `${formatNumber(latestWeight - data.startingWeight, 1)} kg` : "—"} detail={hideWeight ? "poids masqué" : `objectif : ${formatNumber(goal.targetWeight, 1)} kg`} color="lilac" /><Metric title="Jours de suivi" value={String(entries.length)} detail="journées enregistrées" color="yellow" /><Metric title="Dans la cible" value={inTarget === null ? "—" : `${inTarget} %`} detail="des jours avec calories" color="green" /></div>
     <div className="diet-review-grid">
       <Card><h2>Ma journée</h2><p className="diet-muted">Écris comme tu parlerais à un ami, quantités approximatives acceptées.</p>
-        <form className="diet-entry" onSubmit={save}><label>Journée<input type="date" max={today} value={date} onChange={(e) => changeDate(e.currentTarget.value)} required /></label><label>Mes repas<textarea rows={6} maxLength={5000} value={draft.meals} onChange={(e) => set("meals", e.currentTarget.value)} placeholder="Petit-déjeuner, déjeuner, collation, dîner…" /></label>
+        <form className="diet-entry" onSubmit={save}><fieldset className="diet-entry-fields" disabled={generatingDebrief}><label>Journée<input type="date" max={today} value={date} onChange={(e) => changeDate(e.currentTarget.value)} required /></label><label>Mes repas<textarea rows={6} maxLength={5000} value={draft.meals} onChange={(e) => set("meals", e.currentTarget.value)} placeholder="Petit-déjeuner, déjeuner, collation, dîner…" /></label>
           <div className="diet-fields"><label>Calories (kcal) <small>facultatif</small><input type="number" min="0" max="10000" value={draft.calories ?? ""} onChange={(e) => set("calories", e.currentTarget.value === "" ? null : e.currentTarget.valueAsNumber)} /></label><label>Protéines (g) <small>facultatif</small><input type="number" min="0" max="1000" step="0.1" value={draft.protein ?? ""} onChange={(e) => set("protein", e.currentTarget.value === "" ? null : e.currentTarget.valueAsNumber)} /></label></div>
           <details className="diet-estimate-details"><summary><span aria-hidden="true">i</span> Détail des valeurs estimées</summary><p>Aucun détail d’ingrédients n’est disponible : les repas sont actuellement saisis en texte libre. Les calories et protéines doivent donc être renseignées manuellement pour distinguer une valeur estimée d’une valeur exacte.</p></details>
           <div><label className="diet-label">Ce chiffre est</label><Choice<number> value={draft.proteinExact ? 1 : 0} onChange={(value) => set("proteinExact", value === 1)} values={[{ value: 0, label: "Estimé" }, { value: 1, label: "Exact" }]} /></div>
@@ -215,14 +246,21 @@ export function Journal({ data, setData, onEdit, hideWeight, setHideWeight }: { 
           <div><label className="diet-label">Sport du jour</label><Choice<string> value={draft.sport} onChange={(value) => set("sport", value)} values={["Course", "Muscu", "Marche", "Vélo", "Yoga", "Aucun sport"].map((value) => ({ value, label: value }))} /></div><input aria-label="Détails du sport" maxLength={500} value={draft.sportDetails} onChange={(e) => set("sportDetails", e.currentTarget.value)} placeholder="Détails de ta séance…" />
           {entryError && <p className="storage-error" role="alert">{entryError}</p>}
           <div className="diet-actions"><button className="diet-primary" type="submit">Enregistrer ma journée</button><button className="diet-secondary" type="button" onClick={() => { setDraft(emptyEntry(date)); setEntryError(""); }}>Nouvelle saisie</button></div>
-        </form>
+        </fieldset></form>
       </Card>
-      <Card className="diet-debrief"><div className="diet-card-heading"><h2>Le débrief du jour</h2><small>{displayDate(date, { day: "numeric", month: "long" })}</small></div><div className="diet-rings"><div className="diet-ring blue"><strong>{data.entries[date]?.calories != null ? formatNumber(data.entries[date].calories!) : "—"}</strong><small>KCAL</small></div><div className="diet-ring pink"><strong>{data.entries[date]?.protein != null ? formatNumber(data.entries[date].protein!) : "—"}</strong><small>G PROT.</small></div><div className="diet-ring-targets"><b>Cible : {targets.calories !== null ? `${formatNumber(targets.calories)} kcal` : "—"}</b><b>Cible : {targets.protein !== null ? `${formatNumber(targets.protein)} g de protéines` : "—"}</b></div></div><div className="diet-debrief-note"><p className="diet-eyebrow">LE MOT DE LA JOURNÉE</p><p>L’analyse IA n’est pas encore disponible. Tes saisies restent accessibles dans ton journal.</p></div></Card>
+      <Card className="diet-debrief"><div className="diet-card-heading"><h2>Le débrief du jour</h2><small>{displayDate(date, { day: "numeric", month: "long" })}</small></div><div className="diet-rings"><div className="diet-ring blue"><strong>{data.entries[date]?.calories != null ? formatNumber(data.entries[date].calories!) : "—"}</strong><small>KCAL</small></div><div className="diet-ring pink"><strong>{data.entries[date]?.protein != null ? formatNumber(data.entries[date].protein!) : "—"}</strong><small>G PROT.</small></div><div className="diet-ring-targets"><b>Cible : {targets.calories !== null ? `${formatNumber(targets.calories)} kcal` : "—"}</b><b>Cible : {targets.protein !== null ? `${formatNumber(targets.protein)} g de protéines` : "—"}</b></div></div><div className="diet-debrief-note">
+        <p className="diet-eyebrow">LE MOT DE LA JOURNÉE</p>
+        <p>{savedEntry?.debrief ? hideWeight ? "Débrief masqué : il peut mentionner le poids." : savedEntry.debrief : "Aucun débrief généré pour cette journée."}</p>
+        <p className="diet-muted">En générant le débrief, tu envoies à Cloudflare et Groq les repas, calories et protéines de cette journée, tes objectifs nutritionnels actuels et ton contexte libre, ainsi que les pesées et activités des sept jours jusqu’à cette journée, même si le poids est masqué. Le contexte et les textes libres peuvent contenir des données de santé sensibles. Le débrief sera enregistré dans ton journal Supabase et ne constitue pas un avis médical.</p>
+        {hasUnsavedDebriefInput && <p className="diet-muted">Enregistre ta journée avant de générer le débrief.</p>}
+        {debriefError && <p className="storage-error" role="alert">{debriefError}</p>}
+        <button type="button" className="diet-primary diet-debrief-button" disabled={generatingDebrief || hasUnsavedDebriefInput} onClick={() => void generateDebrief()}>{generatingDebrief ? "Génération…" : savedEntry?.debrief ? "Regénérer le débrief" : "Générer le débrief"}</button>
+      </div></Card>
     </div>
     <div className="diet-chart-grid"><WeightChart entries={entries} today={today} hidden={hideWeight} /><Card><h2>Mon objectif</h2><p className="diet-muted">{hideWeight ? "Poids masqué" : `${formatNumber(startWeight, 1)} kg → ${formatNumber(goal.targetWeight, 1)} kg`}</p><div className="diet-goal-line">{!hideWeight && <span style={{ width: `${progress}%` }} />}</div><div className="diet-plan-details"><span>Calories <b>{targets.calories !== null ? `${formatNumber(targets.calories)} kcal / jour${goal.customCalories ? " · personnalisé" : ""}` : "—"}</b></span><span>Protéines <b>{targets.protein !== null ? `${formatNumber(targets.protein)} g / jour${goal.customProtein ? " · personnalisé" : ""}` : "—"}</b></span><span>Rythme visé <b>{goal.kind === "maintain" ? "Maintien" : `${formatNumber(goal.pace, 2)} kg / semaine`}</b></span></div>{warning && <p className="diet-warning" role="status">{warning}</p>}<p className="diet-muted">{plan ? "Ces cibles sont des estimations ou des objectifs personnalisés, pas un avis médical." : "Aucune cible nutritionnelle n’est disponible. Ouvre « Mon objectif » pour définir tes objectifs."}</p></Card></div>
     <Card><div className="diet-card-heading"><div><h2>Mes 14 derniers jours</h2><p className="diet-muted">Calories saisies manuellement ; la cible correspond à ± 10 % de l’objectif actuel. Point rose : protéines atteintes.</p></div></div><div className="diet-bars">{days.map((day) => { const entry = data.entries[day]; const calories = entry?.calories; const max = Math.max(targets.calories ?? 0, ...days.map((d) => data.entries[d]?.calories ?? 0), 1); return <div key={day}><small>{calories != null ? formatNumber(calories) : ""}</small><i style={{ height: calories != null ? `${Math.max(3, calories / max * 100)}%` : "3px" }} className={calories == null || targets.calories === null ? "" : inRange(entry) ? "in-range" : calories < targets.calories * 0.9 ? "below" : "above"} /><em className={targets.protein !== null && entry?.protein != null && entry.protein >= targets.protein ? "reached" : ""} /><span>{displayDate(day, { weekday: "short" }).slice(0, 1)}</span></div>; })}</div></Card>
     <Card><div className="diet-card-heading"><div><h2>Mon année de suivi</h2><p className="diet-muted">Un carré par jour. Les jours sans saisie restent neutres, pas de culpabilité.</p></div><strong>{entries.filter((entry) => entry.date.startsWith(String(year))).length} jours suivis</strong></div><div className="diet-year" aria-label="Jours de suivi de l’année">{Array.from({ length: yearDays }, (_, index) => { const day = dateOffset(start, index); return <i key={day} className={data.entries[day] ? "filled" : ""} title={`${day} : ${data.entries[day] ? "journée enregistrée" : "aucune saisie"}`} />; })}</div></Card>
-    <Card><h2>Les derniers jours</h2>{entries.length ? entries.slice(0, 14).map((entry) => <div className="diet-history" key={entry.date}><button type="button" onClick={() => { changeDate(entry.date); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{displayDate(entry.date, { day: "numeric", month: "long" })}</button><div>{entry.calories !== null && <span>{formatNumber(entry.calories)} kcal</span>}{entry.protein !== null && <span>{formatNumber(entry.protein)} g</span>}{!hideWeight && entry.weight !== null && <span>{formatNumber(entry.weight, 1)} kg</span>}</div><p>{entry.meals || entry.sport || "Journée enregistrée"}</p></div>) : <p className="diet-muted">Aucune journée enregistrée pour le moment.</p>}</Card>
+    <Card><h2>Les derniers jours</h2>{entries.length ? entries.slice(0, 14).map((entry) => <div className="diet-history" key={entry.date}><button type="button" disabled={generatingDebrief} onClick={() => { changeDate(entry.date); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{displayDate(entry.date, { day: "numeric", month: "long" })}</button><div>{entry.calories !== null && <span>{formatNumber(entry.calories)} kcal</span>}{entry.protein !== null && <span>{formatNumber(entry.protein)} g</span>}{!hideWeight && entry.weight !== null && <span>{formatNumber(entry.weight, 1)} kg</span>}</div><p>{entry.meals || entry.sport || "Journée enregistrée"}</p></div>) : <p className="diet-muted">Aucune journée enregistrée pour le moment.</p>}</Card>
   </main>;
 }
 
@@ -232,5 +270,5 @@ export function DietJournalPage({ userId }: { userId: string }) {
   const [hideWeight, setHideWeight] = useState(false);
   if (isLoading) return <p role="status">Chargement du Diet journal…</p>;
   if (!isLoaded) return <main className="diet-page"><p className="storage-error" role="alert">Impossible de charger le journal : {error}</p><button className="diet-secondary" type="button" onClick={() => window.location.reload()}>Réessayer</button></main>;
-  return <>{error && <div className="diet-page"><p className="storage-error" role="alert">Enregistrement impossible : {error}</p>{!editing && <button className="diet-secondary" type="button" onClick={retrySave}>Réessayer</button>}</div>}{editing ? <GoalForm goal={data.goal} onCancel={() => setEditing(false)} onSave={async (goal) => { const saved = await saveNow({ ...data, goal, startingWeight: data.startingWeight ?? goal.weight }); if (saved) setEditing(false); return saved; }} /> : data.goal ? <Journal data={data} setData={setData} onEdit={() => setEditing(true)} hideWeight={hideWeight} setHideWeight={setHideWeight} /> : <main className="diet-page"><header className="diet-title"><h1>Diet journal</h1><p>Un espace pour suivre tes journées à ton rythme, sans pression.</p></header><Card><h2>Commencer mon Diet journal</h2><p className="diet-muted">Définis ton objectif puis retrouve ici tes repas, tes activités et ton suivi.</p><p className="diet-muted">Ces données de santé seront enregistrées dans ton compte Supabase. L’analyse IA n’est pas encore disponible.</p><button type="button" className="diet-primary mt-6" onClick={() => setEditing(true)}>Commencer mon Diet journal</button></Card></main>}</>;
+  return <>{error && <div className="diet-page"><p className="storage-error" role="alert">Enregistrement impossible : {error}</p>{!editing && <button className="diet-secondary" type="button" onClick={retrySave}>Réessayer</button>}</div>}{editing ? <GoalForm goal={data.goal} onCancel={() => setEditing(false)} onSave={async (goal) => { const saved = await saveNow(invalidateChangedDebriefs(data, { ...data, goal, startingWeight: data.startingWeight ?? goal.weight })); if (saved) setEditing(false); return saved; }} /> : data.goal ? <Journal data={data} setData={setData} saveNow={saveNow} onEdit={() => setEditing(true)} hideWeight={hideWeight} setHideWeight={setHideWeight} /> : <main className="diet-page"><header className="diet-title"><h1>Diet journal</h1><p>Un espace pour suivre tes journées à ton rythme, sans pression.</p></header><Card><h2>Commencer mon Diet journal</h2><p className="diet-muted">Définis ton objectif puis retrouve ici tes repas, tes activités et ton suivi.</p><p className="diet-muted">Ces données de santé seront enregistrées dans ton compte Supabase. Le débrief IA est facultatif.</p><button type="button" className="diet-primary mt-6" onClick={() => setEditing(true)}>Commencer mon Diet journal</button></Card></main>}</>;
 }

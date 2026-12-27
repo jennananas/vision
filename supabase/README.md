@@ -17,8 +17,8 @@
    `migrations/202612240007_navigation_order.sql`, and
    `migrations/202612240008_google_calendar.sql` for the latest features.
    The diet journal stores health-related entries in `user_documents` under
-   the account's existing row-level security policies; it does not send them
-   to an AI service.
+   the account's existing row-level security policies. Its optional debrief
+   sends selected data to Cloudflare and Groq only when requested by the user.
 3. Keep each account in `public.authorized_users`. For an existing account,
    add its exact Auth email if it is not already present:
 
@@ -105,5 +105,7 @@ estimated expenditure, and estimates below basal metabolism. Other individual
 conditions can also make an estimate inappropriate.
 
 Entries and targets are stored per account in Supabase. Calorie and protein
-totals are manually entered; there is no AI analysis or external AI transfer.
+totals are manually entered. The optional AI debrief sends the selected day,
+current nutritional targets, free-text context, and up to seven days of weight
+and activity data to Cloudflare and Groq when explicitly requested.
 Historical target comparisons use the current target, with a ±10% range.

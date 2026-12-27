@@ -27,6 +27,7 @@ export interface DietEntry {
   weight: number | null;
   sport: string;
   sportDetails: string;
+  debrief?: string;
 }
 
 export interface DietData {
@@ -117,6 +118,45 @@ export function estimatePlanPreview(goal: DietGoal) {
 
 export function emptyEntry(date: string): DietEntry {
   return { date, meals: "", calories: null, protein: null, proteinExact: false, weight: null, sport: "", sportDetails: "" };
+}
+
+export function debriefInput(entry: DietEntry, data: DietData) {
+  const previousDays = Array.from({ length: 6 }, (_, index) => data.entries[dateOffset(entry.date, index - 6)]).filter((day): day is DietEntry => Boolean(day));
+  const days = [...previousDays, entry];
+  return {
+    date: entry.date,
+    meals: entry.meals,
+    calories: entry.calories,
+    protein: entry.protein,
+    proteinExact: entry.proteinExact,
+    weight: entry.weight,
+    sport: entry.sport,
+    sportDetails: entry.sportDetails,
+    targets: data.goal ? effectiveNutritionTargets(data.goal) : { calories: null, protein: null },
+    context: data.goal?.context ?? "",
+    weightHistory: days.flatMap((day) => day.weight !== null ? [{ date: day.date, weight: day.weight }] : []),
+    sportHistory: previousDays.flatMap((day) => day.sport || day.sportDetails ? [{ date: day.date, sport: day.sport, sportDetails: day.sportDetails }] : []),
+  };
+}
+
+export function sameDebriefInput(left: DietEntry, right: DietEntry): boolean {
+  return left.meals === right.meals && left.calories === right.calories && left.protein === right.protein &&
+    left.proteinExact === right.proteinExact && left.weight === right.weight &&
+    left.sport === right.sport && left.sportDetails === right.sportDetails;
+}
+
+export function invalidateChangedDebriefs(previous: DietData, next: DietData): DietData {
+  const entries = { ...next.entries };
+  let changed = false;
+  for (const [date, entry] of Object.entries(entries)) {
+    const old = previous.entries[date];
+    if (!old?.debrief || entry.debrief !== old.debrief) continue;
+    if (JSON.stringify(debriefInput(old, previous)) !== JSON.stringify(debriefInput(entry, next))) {
+      entries[date] = { ...entry, debrief: undefined };
+      changed = true;
+    }
+  }
+  return changed ? { ...next, entries } : next;
 }
 
 export function dateOffset(date: string, days: number): string {

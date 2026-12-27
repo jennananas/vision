@@ -9,7 +9,7 @@ import type { Arc } from "../arcs/types/arc";
 import { weekKey } from "../arcs/services/arcDates";
 import { getArcStats, getWeeklyCount, setDashboardWeeklyRule } from "../arcs/services/arcUtils";
 import { useToday } from "../../hooks/useToday";
-import { supabase } from "../../lib/supabase";
+import { requestAiWorker } from "../../lib/aiWorker";
 import { isFrequencyTaskDue, isRoutineActive, newId, setRoutineTaskChecked, type DashboardData, type Routine, type RoutineTask } from "./types";
 import type { useGoogleCalendar } from "./useGoogleCalendar";
 import "./dashboard.css";
@@ -86,18 +86,11 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
   }
 
   async function generateTasks() {
-    const endpoint = import.meta.env.VITE_AI_WORKER_URL?.trim();
-    if (!endpoint) { setAiError("La génération IA n’est pas encore configurée."); return; }
     if (!brainDump.trim()) { setAiError("Écris d’abord ce que tu souhaites organiser."); return; }
     setIsGenerating(true);
     setAiError("");
     try {
-      const { data: sessionData, error: sessionError } = await supabase!.auth.getSession();
-      if (sessionError) throw sessionError;
-      if (!sessionData.session) throw new Error("Ta session a expiré. Reconnecte-toi.");
-      const response = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionData.session.access_token}` }, body: JSON.stringify({ text: brainDump.trim() }) });
-      if (!response.ok) throw new Error(`Impossible d’organiser les tâches (erreur ${response.status}).`);
-      const result: unknown = await response.json();
+      const result = await requestAiWorker({ text: brainDump.trim() });
       if (!result || typeof result !== "object" || !("tasks" in result) || !Array.isArray(result.tasks) || !result.tasks.every((task: unknown) => typeof task === "string" && task.trim().length > 0)) throw new Error("La réponse du service IA est invalide.");
       const tasks: string[] = result.tasks;
       if (!tasks.length) throw new Error("Le service IA n’a proposé aucune tâche.");

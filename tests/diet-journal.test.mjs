@@ -11,9 +11,44 @@ const server = await createServer({
 });
 after(() => server.close());
 
-const { estimatePlan, estimatePlanPreview, planCalculation, planWarning, emptyEntry, weightAverage, dateOffset, effectiveNutritionTargets } = await server.ssrLoadModule("/src/features/diet-journal/diet.ts");
+const { estimatePlan, estimatePlanPreview, planCalculation, planWarning, emptyEntry, weightAverage, dateOffset, effectiveNutritionTargets, debriefInput, sameDebriefInput, invalidateChangedDebriefs } = await server.ssrLoadModule("/src/features/diet-journal/diet.ts");
 const { GoalForm, Journal } = await server.ssrLoadModule("/src/features/diet-journal/DietJournalPage.tsx");
 const goal = { kind: "maintain", weight: 70, targetWeight: 0, pace: 0.25, age: 30, height: 170, sex: "female", activity: "sedentary", workouts: 0, context: "", eligible: true };
+
+test("le débrief transmet seulement les données autorisées des sept jours terminant à la date sélectionnée", () => {
+  const entry = { ...emptyEntry("2027-01-03"), meals: "Repas fictif", weight: 70, debrief: "Résumé" };
+  const previous = { ...emptyEntry("2026-12-28"), weight: 71, sport: "Marche", sportDetails: "Séance fictive" };
+  const older = { ...emptyEntry("2026-12-27"), weight: 72, sport: "Yoga" };
+  const future = { ...emptyEntry("2027-01-04"), weight: 69 };
+  const data = { goal: { ...goal, customCalories: 2100, context: "Contexte fictif" }, startingWeight: 70, entries: Object.fromEntries([entry, previous, older, future].map((item) => [item.date, item])) };
+  const payload = debriefInput(entry, data);
+  assert.deepEqual(payload.weightHistory, [{ date: previous.date, weight: 71 }, { date: entry.date, weight: 70 }]);
+  assert.deepEqual(payload.sportHistory, [{ date: previous.date, sport: "Marche", sportDetails: "Séance fictive" }]);
+  assert.deepEqual(payload.targets, { calories: 2100, protein: 56 });
+  assert.equal(payload.context, "Contexte fictif");
+  assert.equal("age" in payload, false);
+  assert.equal("sex" in payload, false);
+  assert.equal(sameDebriefInput(entry, { ...entry, debrief: "Autre résumé" }), true);
+  assert.equal(sameDebriefInput(entry, { ...entry, proteinExact: true }), false);
+  assert.equal(sameDebriefInput(entry, { ...entry, weight: 71 }), false);
+  assert.equal(sameDebriefInput(entry, { ...entry, meals: "Autre repas" }), false);
+});
+
+test("modifier les données envoyées invalide seulement les débriefs concernés", () => {
+  const earlier = { ...emptyEntry("2026-12-28"), meals: "Repas fictif", weight: 70 };
+  const affected = { ...emptyEntry("2027-01-03"), meals: "Repas fictif", debrief: "Résumé A" };
+  const later = { ...emptyEntry("2027-01-04"), meals: "Repas fictif", debrief: "Résumé B" };
+  const previous = { goal, startingWeight: 70, entries: Object.fromEntries([earlier, affected, later].map((item) => [item.date, item])) };
+  const changedWeight = { ...previous, entries: { ...previous.entries, [earlier.date]: { ...earlier, weight: 71 } } };
+  const updated = invalidateChangedDebriefs(previous, changedWeight);
+  assert.equal(updated.entries[affected.date].debrief, undefined);
+  assert.equal(updated.entries[later.date].debrief, "Résumé B");
+  const changedGoal = invalidateChangedDebriefs(previous, { ...previous, goal: { ...goal, context: "Nouveau contexte" } });
+  assert.equal(changedGoal.entries[affected.date].debrief, undefined);
+  assert.equal(changedGoal.entries[later.date].debrief, undefined);
+  const changedMeals = invalidateChangedDebriefs(previous, { ...previous, entries: { ...previous.entries, [earlier.date]: { ...earlier, meals: "Autre" } } });
+  assert.equal(changedMeals.entries[affected.date].debrief, "Résumé A");
+});
 
 test("les objectifs nutritionnels personnalisés remplacent indépendamment les estimations", () => {
   assert.deepEqual(effectiveNutritionTargets({ ...goal, customCalories: 2100, customProtein: null }), { calories: 2100, protein: 56 });
@@ -133,20 +168,25 @@ test("le formulaire indique ce qui manque avant de calculer les cibles", () => {
   assert.match(estimated, /Détail du calcul des protéines/);
 });
 
-test("le journal affiche les données saisies et annonce l’absence de débrief IA", () => {
+test("le journal informe sur l’envoi à l’IA et masque le débrief avec le poids", () => {
   const today = new Date();
   const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-  const data = { goal, startingWeight: 70, entries: { [date]: { ...emptyEntry(date), meals: "Repas test", calories: 1800, protein: 85, weight: 69 } } };
+  const data = { goal, startingWeight: 70, entries: { [date]: { ...emptyEntry(date), meals: "Repas test", calories: 1800, protein: 85, weight: 69, debrief: "Résumé enregistré." } } };
   const html = renderToStaticMarkup(createElement(Journal, { data, setData() {}, onEdit() {}, hideWeight: false, setHideWeight() {} }));
   assert.match(html, /Repas test/);
   assert.match(html, /1.800/);
-  assert.match(html, /L’analyse IA n’est pas encore disponible/);
+  assert.match(html, /Résumé enregistré/);
+  assert.match(html, /Cloudflare et Groq/);
+  assert.match(html, /même si le poids est masqué/);
+  assert.match(html, /Regénérer le débrief/);
   assert.match(html, /Mon objectif/);
   const formattedDate = `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}`;
   assert.ok(html.includes(`${formattedDate} : 69,0 kg`));
   const hidden = renderToStaticMarkup(createElement(Journal, { data, setData() {}, onEdit() {}, hideWeight: true, setHideWeight() {} }));
   assert.doesNotMatch(hidden, /69,0 kg/);
   assert.doesNotMatch(hidden, /Pesée du matin/);
+  assert.doesNotMatch(hidden, /Résumé enregistré/);
+  assert.match(hidden, /Débrief masqué/);
 });
 
 test("la courbe relie les pesées et gradue aussi les moyennes hors de la période affichée", () => {
