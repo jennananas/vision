@@ -1,15 +1,27 @@
 name = "vision-brain-dump"
 main = "worker.mjs"
 compatibility_date = "2026-12-01"
+workers_dev = true
 
 [vars]
-# Replace these placeholders before deploying.
-APP_ORIGIN = "https://example.com"
-SUPABASE_URL = "https://example.supabase.co"
-SUPABASE_ANON_KEY = "replace-with-supabase-publishable-key"
-GROQ_MODEL = "replace-with-a-groq-model-supporting-json-mode"
+# Replace these placeholders before deploying. APP_ORIGIN accepts comma-separated origins.
+APP_ORIGIN = "https://vivision.netlify.app"
+SUPABASE_URL = "https://facbrkkviebzmnkkrlth.supabase.co"
+SUPABASE_ANON_KEY = "sb_publishable_TD9gRxTfMtHlnc4RaR3uEw_GDdLfwNy"
+GROQ_MODEL = "openai/gpt-oss-120b"
+
+[env.dev.vars]
+APP_ORIGIN = "http://localhost:5173"
+SUPABASE_URL = "https://ksoktoswkyycifcwnsrv.supabase.co"
+SUPABASE_ANON_KEY = "sb_publishable_isjung_c_7iMj-kWKpzVbA_G7wTRKt7"
+GROQ_MODEL = "openai/gpt-oss-120b"
 
 [[ratelimits]]
+name = "AI_RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+[[env.dev.ratelimits]]
 name = "AI_RATE_LIMITER"
 namespace_id = "1001"
 simple = { limit = 10, period = 60 }

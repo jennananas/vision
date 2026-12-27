@@ -35,6 +35,7 @@ export interface Goal {
   completedAt?: string;
   isOnBoard?: boolean;
   deadline?: string;
+  generatedStepsCount?: number;
 }
 
 export interface CreateGoalInput {
@@ -45,4 +46,5 @@ export interface CreateGoalInput {
   category: GoalCategory;
   steps: string[];
   deadline: string;
+  generatedStepsCount?: number;
 }
