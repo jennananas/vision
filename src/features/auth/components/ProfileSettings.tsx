@@ -143,8 +143,25 @@ export function ProfileSettings({
 
       <section className="profile-hidden-pages">
         <h3>Google Calendar</h3>
-        <p>Retrouve les événements de tes agendas en lecture seule. La connexion est conservée uniquement dans cet onglet et doit être renouvelée à son expiration.</p>
-        {!calendar.configured ? <p>La connexion Google n’est pas encore configurée.</p> : calendar.connected ? <button type="button" onClick={calendar.disconnect}>Déconnecter Google</button> : <button type="button" disabled={calendar.loading || !calendar.ready} onClick={calendar.connect}>Connecter Google Calendar</button>}
+        <p>Retrouve les événements de tes agendas en lecture seule. La connexion reste associée à ton compte Vision jusqu’à sa déconnexion ou sa révocation par Google.</p>
+        {!calendar.configured ? <p>La connexion Google n’est pas encore configurée.</p> : calendar.checking ? <p role="status">Vérification de la connexion Google…</p> : calendar.connected ? <>
+          <button type="button" disabled={calendar.loading} onClick={() => void calendar.disconnect()}>Déconnecter Google</button>
+          <fieldset className="profile-calendar-selection" disabled={calendar.loading}>
+            <legend>Agendas affichés</legend>
+            <p>Seuls les agendas cochés sont affichés dans Vision.</p>
+            {calendar.calendars.map((item) => <label key={item.id}>
+              <input type="checkbox" checked={calendar.selectedCalendarIds.includes(item.id)} onChange={(event) => {
+                const ids = event.currentTarget.checked
+                  ? [...calendar.selectedCalendarIds, item.id]
+                  : calendar.selectedCalendarIds.filter((id) => id !== item.id);
+                void calendar.selectCalendars(ids);
+              }} />
+              <span>{item.name}</span>
+            </label>)}
+            {!calendar.loading && !calendar.calendars.length && <p>Aucun agenda disponible.</p>}
+          </fieldset>
+        </> : <button type="button" disabled={calendar.loading || !calendar.ready} onClick={calendar.connect}>Connecter Google Calendar</button>}
+        {calendar.checking === false && !calendar.connected && calendar.error && <button type="button" disabled={calendar.loading} onClick={calendar.refresh}>Réessayer la connexion</button>}
         {calendar.error && <p className="storage-error" role="alert">{calendar.error}</p>}
       </section>
 

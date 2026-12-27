@@ -13,7 +13,9 @@
    Apply `migrations/202612240003_wishlist_documents.sql`,
    `migrations/202612240004_blue_dreamland_palettes.sql`, and
    `migrations/202612240005_dashboard_documents.sql`, and
-   `migrations/202612240006_diet_journal.sql` for the latest features.
+   `migrations/202612240006_diet_journal.sql`,
+   `migrations/202612240007_navigation_order.sql`, and
+   `migrations/202612240008_google_calendar.sql` for the latest features.
    The diet journal stores health-related entries in `user_documents` under
    the account's existing row-level security policies; it does not send them
    to an AI service.
@@ -82,6 +84,10 @@ account. Users can update their own username in profile settings. New accounts
 still need to be created in Supabase Auth and given a login code by an
 administrator. Archives and end-of-year statistics are computed live from
 saved goals and victories.
+
+The Google Calendar connection additionally requires the `google-calendar`
+Edge Function and server-only secrets. See the Google Calendar section of the
+root README for deployment, encryption-key backup, and OAuth configuration.
 
 ## Diet journal estimates
 

@@ -136,13 +136,48 @@ son application, réessaie le déplacement pour enregistrer l’ordre.
    l’application (par exemple `http://localhost:5173`) aux origines JavaScript
    autorisées. Le scope demandé est `https://www.googleapis.com/auth/calendar.readonly`.
    La publication peut nécessiter une validation par Google.
-3. Renseigner l’identifiant public du client dans `VITE_GOOGLE_CLIENT_ID` dans
-   `.env.dev` et/ou `.env.prod`, puis redémarrer ou reconstruire l’application.
-   Ne pas placer le secret client Google dans le navigateur.
-4. Dans Profil et paramètres, connecter Google Calendar. Les événements du
-   jour de tous les agendas accessibles sont affichés en lecture seule.
-   Le jeton reste en mémoire dans l’onglet, n’est pas enregistré dans Supabase
-   et expire ; une reconnexion est alors nécessaire.
+3. Appliquer `supabase/migrations/202612240008_google_calendar.sql`. Elle crée
+   une table inaccessible aux rôles navigateur pour les connexions chiffrées.
+4. Dans les secrets des Edge Functions Supabase, configurer :
+   - `GOOGLE_CLIENT_ID` : l’identifiant public du client OAuth ;
+   - `GOOGLE_CLIENT_SECRET` : le secret de ce même client, uniquement côté serveur ;
+   - `GOOGLE_CALENDAR_ALLOWED_ORIGINS` : les origines exactes autorisées,
+     séparées par des virgules, par exemple `http://localhost:5173,https://vision.example.com`
+     (sans chemin ni barre finale) ;
+   - `GOOGLE_CALENDAR_ENCRYPTION_KEY` : une clé aléatoire de 32 octets encodée en
+     base64. On peut en générer une avec
+     `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"`.
+     Conserver cette clé de façon sûre : la remplacer sans migration rend les
+     connexions existantes indéchiffrables.
+5. Déployer la fonction avec
+   `supabase functions deploy google-calendar --no-verify-jwt`. La fonction
+   vérifie elle-même le jeton Supabase et l’accès au profil via les règles RLS
+   avant toute opération ; elle refuse aussi les origines non configurées.
+6. Renseigner l’identifiant public dans `VITE_GOOGLE_CLIENT_ID` dans `.env.dev`
+   et/ou `.env.prod`, puis redémarrer ou reconstruire l’application. Ne jamais
+   placer les secrets serveur ni la clé de chiffrement dans un fichier Vite,
+   dans Git ou dans le navigateur.
+7. Dans Profil et paramètres, reconnecter Google Calendar et choisir les
+   agendas. Tous sont sélectionnés par défaut ; après modification, seuls les
+   choix explicites restent sélectionnés, y compris si un nouvel agenda apparaît.
+   La sélection est propre au compte Vision. L’autorisation Google reste une
+   autorisation de lecture de tous les agendas accessibles ; la sélection
+   contrôle les événements consultés par Vision, pas la portée du consentement.
+
+La connexion et la sélection sont conservées après actualisation et
+reconnexion à Vision. Les événements du jour sont chargés à la connexion et
+au changement de jour, puis sur demande avec « Actualiser l’agenda ».
+La déconnexion Google révoque l’accès et supprime la connexion enregistrée.
+Si Google ne fournit pas de jeton de renouvellement, révoquer l’accès de
+l’application dans les autorisations du compte Google puis la reconnecter.
+En mode test OAuth externe, l’autorisation Google expire après sept jours ;
+une révocation ou une expiration impose également une nouvelle connexion.
+
+Si Google refuse le client OAuth, vérifier que `GOOGLE_CLIENT_ID` dans les
+secrets Supabase est identique à `VITE_GOOGLE_CLIENT_ID`, et que
+`GOOGLE_CLIENT_SECRET` appartient à ce même client Google Cloud de type
+Application Web. Après une modification de variable `VITE_`, redémarrer
+Vite ou reconstruire l’application. Ne pas partager le secret.
 
 ### Organisation IA (Cloudflare Workers + Groq)
 

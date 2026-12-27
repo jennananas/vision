@@ -7,7 +7,7 @@ import { createServer } from "vite";
 const server = await createServer({ optimizeDeps: { noDiscovery: true, include: [] }, server: { middlewareMode: true }, appType: "custom" });
 after(() => server.close());
 const { isRoutineActive, isFrequencyTaskDue, routineTimeblocksOverlap, setRoutineTaskChecked } = await server.ssrLoadModule("/src/features/dashboard/types.ts");
-const { fetchEvents } = await server.ssrLoadModule("/src/features/dashboard/useGoogleCalendar.ts");
+const { fetchCalendars, fetchEvents } = await import("../supabase/functions/google-calendar/service.mjs");
 const { TooltipProvider } = await server.ssrLoadModule("/src/components/ui/tooltip.tsx");
 const { DashboardPage } = await server.ssrLoadModule("/src/features/dashboard/DashboardPage.tsx");
 const { RoutinesPage } = await server.ssrLoadModule("/src/features/dashboard/RoutinesPage.tsx");
@@ -128,7 +128,8 @@ test("l’agenda récupère les pages et ignore les événements annulés", asyn
     ] });
   };
   try {
-    const events = await fetchEvents("token", "2026-12-24");
+    const calendars = await fetchCalendars("token");
+    const events = await fetchEvents("token", calendars.map((calendar) => calendar.id), "2026-12-24T00:00:00.000Z", "2026-12-25T00:00:00.000Z");
     assert.equal(calls.filter((url) => url.pathname.endsWith("/calendarList")).length, 2);
     assert.equal(events.length, 4);
     assert.equal(events[0].allDay, true);
@@ -140,6 +141,6 @@ test("l’agenda récupère les pages et ignore les événements annulés", asyn
 test("une erreur Google ne produit pas un agenda vide présenté comme valide", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async () => new Response(null, { status: 401 });
-  try { await assert.rejects(fetchEvents("token", "2026-12-24"), /expiré/); }
+  try { await assert.rejects(fetchCalendars("token"), /expiré/); }
   finally { globalThis.fetch = original; }
 });
