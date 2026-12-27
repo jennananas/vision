@@ -74,7 +74,8 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
   ) ?? [];
   const doneTasks = data.tasks.filter((task) => task.completed).length;
   const streak = arc ? getArcStats(arc, today).streak : 0;
-  const nextEvent = calendar.events.find((event) => !event.allDay && new Date(event.end).getTime() > Date.now());
+  const nextEvent = calendar.events.find((event) => !event.allDay && new Date(event.end).getTime() > Date.now())
+    ?? calendar.events.find((event) => event.allDay && event.start <= today && today < event.end);
 
   function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -113,7 +114,7 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
       <OverviewPanel className="dashboard-progress" goals={goals} stats={stats} deadline={deadline} />
     </header>
     <div className="dashboard-kpis"><span>🌸 <strong>{streak} j</strong> série en cours</span><span>✦ <strong>{stats.percentage} %</strong> année</span><span>✓ <strong>{doneTasks}</strong> tâches faites</span><span>★ <strong>{victoriesCount}</strong> victoires</span></div>
-    <div className="dashboard-now"><span><small>MAINTENANT</small><strong>{pendingRoutines.length ? pendingRoutines.join(" · ") : "Rien à faire pour le moment"}</strong></span><span><small>ENSUITE</small><strong>{nextEvent ? `${new Date(nextEvent.start).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${nextEvent.title}` : calendar.connected ? "Pas d’autre événement aujourd’hui" : "Connecte ton agenda"}</strong></span></div>
+    <div className="dashboard-now"><span><small>MAINTENANT</small><strong>{pendingRoutines.length ? pendingRoutines.join(" · ") : "Rien à faire pour le moment"}</strong></span><span><small>ENSUITE</small><strong>{nextEvent ? `${nextEvent.allDay ? "Toute la journée" : new Date(nextEvent.start).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${nextEvent.title}` : calendar.connected ? "Pas d’autre événement aujourd’hui" : "Connecte ton agenda"}</strong></span></div>
     <div className="dashboard-columns">
       <div className="dashboard-column">
         <Panel title="Mes routines" meta={`${activeRoutines.length} en cours`}>

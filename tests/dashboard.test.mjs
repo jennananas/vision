@@ -53,6 +53,27 @@ test("Maintenant suit les tâches restantes et Mon arc est une section distincte
   assert.match(render(["b"]), /Maison : Vaisselle/);
 });
 
+test("Ensuite privilégie les événements horaires non terminés puis ceux sur toute la journée", () => {
+  const now = new Date();
+  const date = (offset) => {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+    return `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+  };
+  const allDay = { id: "day", title: "Congés", start: date(-1), end: date(1), allDay: true };
+  const timed = { id: "meeting", title: "Réunion", start: now.toISOString(), end: new Date(now.getTime() + 60000).toISOString(), allDay: false };
+  const ended = { ...timed, id: "ended", title: "Terminée", end: new Date(now.getTime() - 60000).toISOString() };
+  const render = (events) => renderToStaticMarkup(createElement(TooltipProvider, null, createElement(DashboardPage, {
+    username: "Jen", avatar: null, goals: [], stats: { totalGoals: 0, totalSteps: 0, completedSteps: 0, percentage: 0 },
+    deadline: null, victoriesCount: 0, arcs: [], setArcs() {}, routines: [],
+    data: { tasks: [], notes: [], routineChecks: {} }, setData() {}, onOpenSettings() {},
+    calendar: { connected: true, events, calendars: [], selectedCalendarIds: [], loading: false, error: null },
+  })));
+  assert.match(render([allDay]), /ENSUITE<\/small><strong>Toute la journée · Congés<\/strong>/);
+  assert.match(render([allDay, timed]), /ENSUITE<\/small><strong>\d{2}:\d{2} · Réunion<\/strong>/);
+  assert.match(render([ended, allDay]), /ENSUITE<\/small><strong>Toute la journée · Congés<\/strong>/);
+  assert.match(render([{ ...allDay, end: date(0) }]), /ENSUITE<\/small><strong>Pas d’autre événement aujourd’hui<\/strong>/);
+});
+
 test("l’accueil affiche une initiale en l’absence de photo", () => {
   const html = renderToStaticMarkup(createElement(DashboardWelcome, { username: "Jen", avatar: null }));
   assert.doesNotMatch(html, /JEUDI 24 DÉCEMBRE/);
