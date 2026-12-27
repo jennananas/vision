@@ -14,6 +14,8 @@ import {
   type Goal,
 } from "../types/goal";
 
+import { generateSteps, toLines } from "@/lib/generateSteps";
+
 interface GoalFormProps {
   onSubmit: (input: CreateGoalInput) => void;
   onCancel: () => void;
@@ -111,6 +113,12 @@ export function GoalForm({
   const [description, setDescription] = useState(
     initialGoal?.description ?? "",
   );
+  const [generatedCount, setGeneratedCount] = useState(
+    initialGoal?.generatedStepsCount ?? 0,
+  );
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const remaining = Math.max(0, 5 - generatedCount);
   const initialImage = initialGoal?.imageUrl ?? "";
   const hasUploadedImage = initialImage.startsWith("data:image/");
   const [imageUrl, setImageUrl] = useState(
@@ -261,6 +269,37 @@ export function GoalForm({
     setIsAddingCategory(false);
   }
 
+  async function handleGenerateSteps() {
+    setLoading(true);
+    setError("");
+    try {
+      const { before, after } = await generateSteps({
+        type: "goal",
+        title,
+        description,
+        stepsText,
+        remaining,
+      });
+      const added = before.length + after.length;
+      if (added === 0) {
+        setError("Aucune nouvelle étape proposée.");
+        return;
+      }
+      setStepsText((current) =>
+        [...before, ...toLines(current), ...after].join("\n"),
+      );
+      setGeneratedCount((count) => count + added);
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Impossible de générer des étapes.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function handleImageUpload(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -301,7 +340,7 @@ export function GoalForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!title.trim() || isUploading) return;
+    if (!title.trim() || isUploading || loading) return;
     setImageError("");
 
     let imageForSubmit: string;
@@ -345,6 +384,7 @@ export function GoalForm({
         .split("\n")
         .map((step) => step.trim())
         .filter(Boolean),
+      generatedStepsCount: generatedCount,
     });
   }
 
@@ -571,12 +611,12 @@ export function GoalForm({
           <button
             className="goal-form-generate-steps"
             type="button"
-            disabled
-            title="Disponible bientôt"
+            onClick={() => void handleGenerateSteps()}
+            disabled={loading || !title.trim() || remaining === 0}
           >
             <Sparkles size={14} aria-hidden="true" />
-            Générer des étapes
-            <span>Bientôt</span>
+            {loading ? "Génération..." : "Générer des étapes"}
+            <span>{remaining}/5</span>
           </button>
         </div>
         <textarea
@@ -588,6 +628,11 @@ export function GoalForm({
           }
           rows={4}
         />
+        {error && (
+          <p className="image-upload-error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
       <div className="form-actions">
         <button
@@ -601,7 +646,7 @@ export function GoalForm({
         <button
           type="submit"
           className="button button--primary"
-          disabled={isUploading}
+          disabled={isUploading || loading}
         >
           {isUploading
             ? "Préparation de l’image..."
