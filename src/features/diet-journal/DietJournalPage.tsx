@@ -81,7 +81,7 @@ export function GoalForm({ goal, onSave, onCancel }: { goal: DietGoal | null; on
               {plan && calculation ? <>
                 <Tooltip>
                   <TooltipTrigger asChild><button type="button" className="diet-plan-kpi" aria-label="Détail du calcul des calories"><small>Calories</small><strong>{formatNumber(plan.calories)}</strong><small>kcal par jour ⓘ</small></button></TooltipTrigger>
-                  <TooltipContent className="diet-calculation-tooltip">
+                  <TooltipContent className="diet-calculation-tooltip" showArrow={false}>
                     <strong>Formule de Mifflin-St Jeor</strong>
                     <span>10 × {displayCalculation(draft.weight)} kg + 6,25 × {displayCalculation(draft.height)} cm − 5 × {draft.age} ans {draft.sex === "male" ? "+ 5" : "− 161"} = {displayCalculation(calculation.basal)} kcal</span>
                     <span>Dépense : {displayCalculation(calculation.basal)} × {displayCalculation(calculation.activityFactor)} = {displayCalculation(calculation.expenditure)} kcal</span>
@@ -91,7 +91,7 @@ export function GoalForm({ goal, onSave, onCancel }: { goal: DietGoal | null; on
                 </Tooltip>
                 <Tooltip>
                   <TooltipTrigger asChild><button type="button" className="diet-plan-kpi" aria-label="Détail du calcul des protéines"><small>Protéines</small><strong>{formatNumber(plan.protein)}</strong><small>g par jour ⓘ</small></button></TooltipTrigger>
-                  <TooltipContent className="diet-calculation-tooltip">
+                  <TooltipContent className="diet-calculation-tooltip" showArrow={false}>
                     <strong>Estimation des protéines</strong>
                     <span>{displayCalculation(draft.weight)} kg × {displayCalculation(calculation.proteinFactor)} g/kg = {formatNumber(plan.protein)} g/jour après arrondi.</span>
                     <span>Coefficient choisi selon l’activité quotidienne et les {draft.workouts} séance{draft.workouts === 1 ? "" : "s"} de sport par semaine.</span>
@@ -251,7 +251,7 @@ export function Journal({ data, setData, saveNow, onEdit, hideWeight, setHideWei
       <Card className="diet-debrief"><div className="diet-card-heading"><h2>Le débrief du jour</h2><small>{displayDate(date, { day: "numeric", month: "long" })}</small></div><div className="diet-rings"><div className="diet-ring blue"><strong>{data.entries[date]?.calories != null ? formatNumber(data.entries[date].calories!) : "—"}</strong><small>KCAL</small></div><div className="diet-ring pink"><strong>{data.entries[date]?.protein != null ? formatNumber(data.entries[date].protein!) : "—"}</strong><small>G PROT.</small></div><div className="diet-ring-targets"><b>Cible : {targets.calories !== null ? `${formatNumber(targets.calories)} kcal` : "—"}</b><b>Cible : {targets.protein !== null ? `${formatNumber(targets.protein)} g de protéines` : "—"}</b></div></div><div className="diet-debrief-note">
         <p className="diet-eyebrow">LE MOT DE LA JOURNÉE</p>
         <p>{savedEntry?.debrief ? hideWeight ? "Débrief masqué : il peut mentionner le poids." : savedEntry.debrief : "Aucun débrief généré pour cette journée."}</p>
-        <p className="diet-muted">En générant le débrief, tu envoies à Cloudflare et Groq les repas, calories et protéines de cette journée, tes objectifs nutritionnels actuels et ton contexte libre, ainsi que les pesées et activités des sept jours jusqu’à cette journée, même si le poids est masqué. Le contexte et les textes libres peuvent contenir des données de santé sensibles. Le débrief sera enregistré dans ton journal Supabase et ne constitue pas un avis médical.</p>
+        <p className="diet-muted diet-warning" role="alert">En générant le débrief, tu envoies à Cloudflare et Groq les repas, calories et protéines de cette journée, tes objectifs nutritionnels actuels et ton contexte libre, ainsi que les pesées et activités des sept jours jusqu’à cette journée, même si le poids est masqué. Le contexte et les textes libres peuvent contenir des données de santé sensibles. Le débrief sera enregistré dans ton journal Supabase et ne constitue pas un avis médical.</p>
         {hasUnsavedDebriefInput && <p className="diet-muted">Enregistre ta journée avant de générer le débrief.</p>}
         {debriefError && <p className="storage-error" role="alert">{debriefError}</p>}
         <button type="button" className="diet-primary diet-debrief-button" disabled={generatingDebrief || hasUnsavedDebriefInput} onClick={() => void generateDebrief()}>{generatingDebrief ? "Génération…" : savedEntry?.debrief ? "Regénérer le débrief" : "Générer le débrief"}</button>
