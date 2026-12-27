@@ -1,4 +1,4 @@
-import { EyeOff, Flower2, GripVertical, Settings } from "lucide-react";
+import { EyeOff, GripVertical, Settings } from "lucide-react";
 import { useState, type PointerEvent } from "react";
 import { SwipeToHide } from "./SwipeToHide";
 import { ContextMenu } from "radix-ui";
@@ -92,9 +92,6 @@ function endTouchDrag(event: PointerEvent<HTMLButtonElement>) {
             if (target) navigate(target);
           }}
         >
-          <span className="app-sidebar-brand-mark">
-            <Flower2 size={26} strokeWidth={1.6} />
-          </span>
           <span className="app-sidebar-brand-name">
             vision<span className="brand-dot">.</span>
           </span>

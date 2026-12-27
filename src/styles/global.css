@@ -459,7 +459,7 @@ h1 { margin: 0; color: var(--rosewood); font-family: 'Space Grotesk', serif; fon
 
 @media (min-width: 1500px) {
   .main-content { margin-right: auto; }
-  .goals-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+  .goals-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
   .goal-card { min-height: 250px; }
   .goal-content { padding: 17px 18px; }
 }
