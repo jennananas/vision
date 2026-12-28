@@ -256,9 +256,15 @@ export function useGoogleCalendar(day: string) {
     }
   }
 
+  /** Événements d'une période (jours AAAA-MM-JJ inclus), sans toucher à ceux du jour. */
+  const loadEvents = useCallback(async (firstDay: string, lastDay: string) => {
+    const range = { timeMin: dayRange(firstDay).timeMin, timeMax: dayRange(lastDay).timeMax };
+    return (await calendarRequest({ action: "load", ...range }, isCalendarResult)).events;
+  }, []);
+
   const refresh = () => {
     if (connected) setRevision((value) => value + 1);
     else void checkConnection();
   };
-  return { configured: Boolean(clientId), connected, checking, ready, calendars, selectedCalendarIds, events, error, loading, connect, disconnect, selectCalendars, refresh };
+  return { configured: Boolean(clientId), connected, checking, ready, calendars, selectedCalendarIds, events, error, loading, connect, disconnect, selectCalendars, refresh, loadEvents };
 }

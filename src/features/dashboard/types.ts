@@ -33,6 +33,8 @@ export interface DashboardTask {
   id: string;
   title: string;
   completed: boolean;
+  /** Jours (AAAA-MM-JJ) pour lesquels la tâche fait partie du top 3. */
+  priorityDates?: string[];
 }
 
 export interface DashboardNote {

@@ -1,9 +1,14 @@
 import { useEffect, useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
-import { ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Plus, Star, Trash2 } from "lucide-react";
 import { ContextMenu } from "radix-ui";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../../components/ui/collapsible";
 import { OverviewPanel } from "../goals/components/OverviewPanel";
 import { DashboardWelcome } from "./components/DashboardWelcome";
+import { MascotCard } from "./components/MascotCard";
+import { PlanningPanel, type PlanningView } from "./components/PlanningPanel";
+import { PlanTomorrowDialog } from "./components/PlanTomorrowDialog";
+import { countWins } from "./mascot";
+import { MAX_PRIORITIES } from "./planning";
 import type { Goal } from "../goals/types/goal";
 import type { Arc } from "../arcs/types/arc";
 import { weekKey } from "../arcs/services/arcDates";
@@ -37,6 +42,9 @@ function Panel({ title, meta, children }: { title: string; meta?: string; childr
   </Collapsible>;
 }
 
+type TaskFilter = "all" | "todo" | "done";
+const taskFilters: [TaskFilter, string][] = [["all", "Toutes"], ["todo", "À faire"], ["done", "Faites"]];
+
 function currentTime() {
   const now = new Date();
   return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
@@ -50,6 +58,9 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
   const [brainDump, setBrainDump] = useState("");
   const [aiError, setAiError] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
+  const [taskFilter, setTaskFilter] = useState<TaskFilter>("all");
+  const [planningView, setPlanningView] = useState<PlanningView>("day");
+  const [isPlanning, setIsPlanning] = useState(false);
   useEffect(() => {
     const timer = window.setInterval(() => setTime(currentTime()), 30000);
     const refresh = () => setTime(currentTime());
@@ -63,10 +74,6 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
     return tasks.length ? [{ routine, tasks }] : [];
   });
   const checkedRoutines = data.routineChecks[today] ?? [];
-  const pendingRoutines = activeRoutines.flatMap(({ routine, tasks }) => {
-    const pending = tasks.filter((task) => !checkedRoutines.includes(task.id));
-    return pending.length ? [`${routine.name} : ${pending.map((task) => task.title).join(", ")}`] : [];
-  });
   const arc = arcs.find((item) => item.status === "active" && item.startDate <= today && item.endDate >= today);
   const week = weekKey(today);
   const weeklyRules = arc?.weeklyRules.filter((rule) =>
@@ -74,8 +81,24 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
   ) ?? [];
   const doneTasks = data.tasks.filter((task) => task.completed).length;
   const streak = arc ? getArcStats(arc, today).streak : 0;
-  const nextEvent = calendar.events.find((event) => !event.allDay && new Date(event.end).getTime() > Date.now())
-    ?? calendar.events.find((event) => event.allDay && event.start <= today && today < event.end);
+  const priorities = data.tasks.filter((task) => task.priorityDates?.includes(today));
+  const visibleTasks = data.tasks.filter((task) => taskFilter === "all" || task.completed === (taskFilter === "done"));
+
+  function setTaskCompleted(id: string, completed: boolean) {
+    setData((current) => ({ ...current, tasks: current.tasks.map((item) => item.id === id ? { ...item, completed } : item) }));
+  }
+
+  function togglePriority(id: string) {
+    setData((current) => {
+      const count = current.tasks.filter((item) => item.priorityDates?.includes(today)).length;
+      return { ...current, tasks: current.tasks.map((item) => {
+        if (item.id !== id) return item;
+        const days = item.priorityDates ?? [];
+        if (days.includes(today)) return { ...item, priorityDates: days.filter((day) => day !== today) };
+        return count < MAX_PRIORITIES ? { ...item, priorityDates: [...days, today] } : item;
+      }) };
+    });
+  }
 
   function addTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -101,25 +124,48 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
     } finally { setIsGenerating(false); }
   }
 
+  const planning = <PlanningPanel view={planningView} onViewChange={setPlanningView} today={today} time={time} routines={routines} calendar={calendar} onOpenSettings={onOpenSettings} onPlanTomorrow={() => setIsPlanning(true)} />;
+
   return <main className="dashboard-page">
     <header className="dashboard-top">
       <DashboardWelcome username={username} avatar={avatar} />
       <OverviewPanel className="dashboard-progress" goals={goals} stats={stats} deadline={deadline} />
     </header>
     <div className="dashboard-kpis"><span>🌸 <strong>{streak} j</strong> série en cours</span><span>✦ <strong>{stats.percentage} %</strong> année</span><span>✓ <strong>{doneTasks}</strong> tâches faites</span><span>★ <strong>{victoriesCount}</strong> victoires</span></div>
-    <div className="dashboard-now"><span><small>MAINTENANT</small><strong>{pendingRoutines.length ? pendingRoutines.join(" · ") : "Rien à faire pour le moment"}</strong></span><span><small>ENSUITE</small><strong>{nextEvent ? `${nextEvent.allDay ? "Toute la journée" : new Date(nextEvent.start).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · ${nextEvent.title}` : calendar.connected ? "Pas d’autre événement aujourd’hui" : "Connecte ton agenda"}</strong></span></div>
+    <div className="dashboard-dump">
+      <textarea aria-label="Brain dump" rows={1} placeholder="Tout ce qui te passe par la tête…" value={brainDump} onChange={(event) => setBrainDump(event.target.value)} />
+      <button type="button" className="dashboard-primary" disabled={isGenerating} onClick={() => void generateTasks()}>{isGenerating ? "Organisation…" : "Organiser en to-do"}</button>
+      {brainDump && <button type="button" className="dashboard-secondary" onClick={() => setBrainDump("")}>Effacer</button>}
+      <button type="button" className="dashboard-secondary" onClick={() => setIsPlanning(true)}>Planifier demain</button>
+    </div>
+    {aiError && <p className="storage-error" role="alert">{aiError}</p>}
+    {planningView !== "day" && planning}
     <div className="dashboard-columns">
       <div className="dashboard-column">
+        <Panel title="Priorités du jour" meta={`${priorities.filter((task) => task.completed).length}/${priorities.length}`}>
+          {priorities.length ? priorities.map((task) => <label className="dashboard-check dashboard-priority" key={task.id}><input type="checkbox" checked={task.completed} onChange={(event) => setTaskCompleted(task.id, event.currentTarget.checked)} /><span>{task.title}</span></label>) : <p className="dashboard-muted">Ajoute une étoile à 3 tâches de ta to-do.</p>}
+        </Panel>
+        <Panel title="Toute ma to-do" meta={`${doneTasks}/${data.tasks.length} faites`}>
+          <div className="dashboard-segmented" role="group" aria-label="Filtrer les tâches">
+            {taskFilters.map(([id, label]) => <button type="button" key={id} aria-pressed={taskFilter === id} onClick={() => setTaskFilter(id)}>{label}</button>)}
+          </div>
+          <form className="dashboard-inline dashboard-add-task" onSubmit={addTask}><input aria-label="Nouvelle tâche" value={newTask} maxLength={200} onChange={(event) => setNewTask(event.target.value)} placeholder="Ajouter une tâche manuellement…" /><button type="submit" className="dashboard-primary" disabled={!newTask.trim()}><Plus size={16} /> Ajouter</button></form>
+          {visibleTasks.map((task) => {
+            const starred = task.priorityDates?.includes(today) ?? false;
+            return <div className="dashboard-task-row" key={task.id}><label className="dashboard-check"><input type="checkbox" checked={task.completed} onChange={(event) => setTaskCompleted(task.id, event.currentTarget.checked)} /><span>{task.title}</span></label><button className="dashboard-icon-button" type="button" aria-label={`Priorité : ${task.title}`} aria-pressed={starred} disabled={!starred && priorities.length >= MAX_PRIORITIES} onClick={() => togglePriority(task.id)}><Star size={16} fill={starred ? "currentColor" : "none"} /></button><button className="dashboard-icon-button" type="button" aria-label={`Supprimer ${task.title}`} onClick={() => setData((current) => ({ ...current, tasks: current.tasks.filter((item) => item.id !== task.id) }))}><Trash2 size={15} /></button></div>;
+          })}
+        </Panel>
         <Panel title="Mes routines" meta={`${activeRoutines.length} en cours`}>
           {activeRoutines.length ? activeRoutines.map(({ routine, tasks }) => {
             const completed = tasks.filter((task) => checkedRoutines.includes(task.id)).length;
-            return <div className="dashboard-routine" key={routine.id}><div className="dashboard-card-heading"><div><p className="dashboard-eyebrow">{routine.type === "frequency" ? "À faire aujourd’hui" : `${routine.start} – ${routine.end}`}</p><h3>{routine.name}</h3></div><strong>{completed}/{tasks.length}</strong></div><div className="dashboard-bar"><span style={{ width: `${tasks.length ? completed / tasks.length * 100 : 0}%` }} /></div>
-              {tasks.map((task) => <label className="dashboard-check" key={task.id}><input type="checkbox" checked={checkedRoutines.includes(task.id)} onChange={(event) => {
+            return <div className="dashboard-routine" key={routine.id}><div className="dashboard-card-heading"><div><p className="dashboard-eyebrow">{routine.type === "frequency" ? "À faire aujourd’hui" : `${routine.start} – ${routine.end}`}</p><h3>{routine.name}</h3></div><strong>{completed}/{tasks.length}</strong></div><div className="dashboard-pills">
+              {tasks.map((task) => <label className="dashboard-pill" key={task.id}><input type="checkbox" checked={checkedRoutines.includes(task.id)} onChange={(event) => {
                 const checked = event.currentTarget.checked;
                 setData((current) => {
                   return { ...current, routineChecks: setRoutineTaskChecked(current.routineChecks, today, task.id, checked) };
                 });
               }} /><span>{task.title}</span></label>)}
+              </div>
             </div>;
           }) : <p className="dashboard-muted">Rien à faire pour le moment.</p>}
         </Panel>
@@ -127,21 +173,10 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
           {arc.dailyRules.map((rule) => <label className="dashboard-check" key={rule.id}><input type="checkbox" checked={(arc.dailyChecks[today] ?? []).includes(rule.id)} onChange={(event) => { const checked = event.currentTarget.checked; setArcs((current) => current.map((item) => { if (item.id !== arc.id) return item; const existing = item.dailyChecks[today] ?? []; return { ...item, dailyChecks: { ...item.dailyChecks, [today]: checked ? [...new Set([...existing, rule.id])] : existing.filter((id) => id !== rule.id) } }; })); }} /><span>{rule.name}</span><small>quotidien</small></label>)}
           {weeklyRules.map((rule) => <label className="dashboard-check" key={rule.id}><input type="checkbox" checked={(arc.weeklyDailyChecks?.[today] ?? []).includes(rule.id)} onChange={(event) => { const checked = event.currentTarget.checked; setArcs((current) => current.map((item) => item.id === arc.id ? setDashboardWeeklyRule(item, today, rule, checked) : item)); }} /><span>{rule.name}</span><small>{getWeeklyCount(arc, week, rule)}/{rule.frequency ?? 1} cette semaine</small></label>)}
         </Panel>}
-        <Panel title="Brain dump & to-do" meta={`${doneTasks}/${data.tasks.length} faites`}>
-          <p className="dashboard-muted">Vide ta tête ici, on s’occupe de trier.</p>
-          <textarea aria-label="Brain dump" placeholder="Tout ce qui te passe par la tête…" value={brainDump} onChange={(event) => setBrainDump(event.target.value)} />
-          <div className="dashboard-actions"><button type="button" className="dashboard-primary" disabled={isGenerating} onClick={() => void generateTasks()}>{isGenerating ? "Organisation…" : "Organiser en to-do"}</button><button type="button" className="dashboard-secondary" onClick={() => setBrainDump("")}>Effacer</button></div>
-          {aiError && <p className="storage-error" role="alert">{aiError}</p>}
-          <form className="dashboard-inline dashboard-add-task" onSubmit={addTask}><input aria-label="Nouvelle tâche" value={newTask} maxLength={200} onChange={(event) => setNewTask(event.target.value)} placeholder="Ajouter une tâche manuellement…" /><button type="submit" className="dashboard-primary" disabled={!newTask.trim()}><Plus size={16} /> Ajouter</button></form>
-          {data.tasks.map((task) => <div className="dashboard-task-row" key={task.id}><label className="dashboard-check"><input type="checkbox" checked={task.completed} onChange={(event) => { const checked = event.currentTarget.checked; setData((current) => ({ ...current, tasks: current.tasks.map((item) => item.id === task.id ? { ...item, completed: checked } : item) })); }} /><span>{task.title}</span></label><button className="dashboard-icon-button" type="button" aria-label={`Supprimer ${task.title}`} onClick={() => setData((current) => ({ ...current, tasks: current.tasks.filter((item) => item.id !== task.id) }))}><Trash2 size={15} /></button></div>)}
-        </Panel>
       </div>
       <div className="dashboard-column">
-        <Panel title="Mon agenda" meta={calendar.connected ? `${calendar.events.length} événement${calendar.events.length === 1 ? "" : "s"}` : undefined}>
-          {calendar.error && <p className="storage-error" role="alert">{calendar.error}</p>}
-          {calendar.connected && <button type="button" className="dashboard-secondary mb-2" disabled={calendar.loading} onClick={calendar.refresh}>Actualiser l’agenda</button>}
-          {calendar.checking || calendar.loading ? <p className="dashboard-muted" role="status">Chargement de ton agenda…</p> : !calendar.connected ? <><p className="dashboard-muted">Connecte ton compte Google pour retrouver tes événements ici.</p><button type="button" className="dashboard-secondary" onClick={onOpenSettings}>Ouvrir les paramètres</button></> : calendar.events.length ? <div className="dashboard-events">{calendar.events.map((event) => <div className="dashboard-event" key={event.id}><time>{event.allDay ? "Journée" : new Date(event.start).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</time><div><strong>{event.title}</strong><small>{event.allDay ? "Toute la journée" : `${new Date(event.start).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} – ${new Date(event.end).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`}{event.location ? ` · ${event.location}` : ""}</small></div></div>)}</div> : !calendar.error && <p className="dashboard-muted">{calendar.calendars.length > 0 && calendar.selectedCalendarIds.length === 0 ? "Aucun agenda sélectionné dans les paramètres." : "Aucun événement aujourd’hui."}</p>}
-        </Panel>
+        <MascotCard wins={countWins(data)} activeToday={checkedRoutines.length > 0 || priorities.some((task) => task.completed)} />
+        {planningView === "day" && planning}
         <Panel title="Notes" meta={`${data.notes.length} note${data.notes.length === 1 ? "" : "s"}`}>
           <div className="dashboard-notes">{data.notes.map((item) => <ContextMenu.Root key={item.id}>
             <ContextMenu.Trigger asChild><article tabIndex={0} aria-label={`Note du ${new Date(item.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} : ${item.text}`}><small>{new Date(item.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</small><p>{item.text}</p></article></ContextMenu.Trigger>
@@ -152,5 +187,6 @@ export function DashboardPage({ username, avatar, goals, stats, deadline, victor
         </Panel>
       </div>
     </div>
+    {isPlanning && <PlanTomorrowDialog today={today} routines={routines} data={data} setData={setData} calendar={calendar} onClose={() => setIsPlanning(false)} />}
   </main>;
 }
